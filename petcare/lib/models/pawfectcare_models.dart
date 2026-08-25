@@ -1,0 +1,213 @@
+class User {
+  const User({
+    required this.uid,
+    required this.name,
+    required this.email,
+    required this.role,
+    required this.phone,
+  });
+
+  final String uid;
+  final String name;
+  final String email;
+  final String role;
+  final String phone;
+
+  factory User.fromMap(Map<String, dynamic> map) {
+    return User(
+      uid: map['uid'] as String,
+      name: map['name'] as String,
+      email: map['email'] as String,
+      role: map['role'] as String,
+      phone: map['phone'] as String,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'uid': uid,
+      'name': name,
+      'email': email,
+      'role': role,
+      'phone': phone,
+    };
+  }
+}
+
+class Pet {
+  const Pet({
+    required this.petId,
+    required this.ownerId,
+    required this.name,
+    required this.species,
+    required this.breed,
+    required this.age,
+    required this.photoUrl,
+  });
+
+  final String petId;
+  final String ownerId;
+  final String name;
+  final String species;
+  final String breed;
+  final int age;
+  final String photoUrl;
+
+  factory Pet.fromMap(Map<String, dynamic> map) {
+    return Pet(
+      petId: map['petId'] as String,
+      ownerId: map['ownerId'] as String,
+      name: map['name'] as String,
+      species: map['species'] as String,
+      breed: map['breed'] as String,
+      age: (map['age'] as num).toInt(),
+      photoUrl: map['photoUrl'] as String,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'petId': petId,
+      'ownerId': ownerId,
+      'name': name,
+      'species': species,
+      'breed': breed,
+      'age': age,
+      'photoUrl': photoUrl,
+    };
+  }
+}
+
+class Appointment {
+  const Appointment({
+    required this.appId,
+    required this.ownerId,
+    required this.vetId,
+    required this.petId,
+    required this.dateTime,
+    required this.reason,
+    required this.status,
+  });
+
+  final String appId;
+  final String ownerId;
+  final String vetId;
+  final String petId;
+  final DateTime dateTime;
+  final String reason;
+  final String status;
+
+  factory Appointment.fromMap(Map<String, dynamic> map) {
+    return Appointment(
+      appId: map['appId'] as String,
+      ownerId: map['ownerId'] as String,
+      vetId: map['vetId'] as String,
+      petId: map['petId'] as String,
+      dateTime: _dateTimeFromMap(map['dateTime']),
+      reason: map['reason'] as String,
+      status: map['status'] as String,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'appId': appId,
+      'ownerId': ownerId,
+      'vetId': vetId,
+      'petId': petId,
+      'dateTime': dateTime,
+      'reason': reason,
+      'status': status,
+    };
+  }
+}
+
+class MedicalRecord {
+  const MedicalRecord({
+    required this.recordId,
+    required this.petId,
+    required this.vetId,
+    required this.visitDate,
+    required this.diagnosis,
+    required this.prescription,
+  });
+
+  final String recordId;
+  final String petId;
+  final String vetId;
+  final DateTime visitDate;
+  final String diagnosis;
+  final String prescription;
+
+  factory MedicalRecord.fromMap(Map<String, dynamic> map) {
+    return MedicalRecord(
+      recordId: map['recordId'] as String,
+      petId: map['petId'] as String,
+      vetId: map['vetId'] as String,
+      visitDate: _dateTimeFromMap(map['visitDate']),
+      diagnosis: map['diagnosis'] as String,
+      prescription: map['prescription'] as String,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'recordId': recordId,
+      'petId': petId,
+      'vetId': vetId,
+      'visitDate': visitDate,
+      'diagnosis': diagnosis,
+      'prescription': prescription,
+    };
+  }
+}
+
+class ShelterListing {
+  const ShelterListing({
+    required this.listingId,
+    required this.shelterId,
+    required this.type,
+    required this.photoUrl,
+    required this.isAdopted,
+  });
+
+  final String listingId;
+  final String shelterId;
+  final String type;
+  final String photoUrl;
+  final bool isAdopted;
+
+  factory ShelterListing.fromMap(Map<String, dynamic> map) {
+    return ShelterListing(
+      listingId: map['listingId'] as String,
+      shelterId: map['shelterId'] as String,
+      type: map['type'] as String,
+      photoUrl: map['photoUrl'] as String,
+      isAdopted: map['isAdopted'] as bool,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'listingId': listingId,
+      'shelterId': shelterId,
+      'type': type,
+      'photoUrl': photoUrl,
+      'isAdopted': isAdopted,
+    };
+  }
+}
+
+DateTime _dateTimeFromMap(Object? value) {
+  if (value is DateTime) {
+    return value;
+  }
+  if (value != null) {
+    final dynamic firestoreTimestamp = value;
+    final converted = firestoreTimestamp.toDate();
+    if (converted is DateTime) {
+      return converted;
+    }
+  }
+  throw FormatException('Expected a Firestore timestamp or DateTime');
+}
