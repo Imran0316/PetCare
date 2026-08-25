@@ -19,7 +19,7 @@ class User {
       name: map['name'] as String,
       email: map['email'] as String,
       role: map['role'] as String,
-      phone: map['phone'] as String,
+      phone: map['phone'] as String? ?? '',
     );
   }
 
@@ -59,9 +59,9 @@ class Pet {
       ownerId: map['ownerId'] as String,
       name: map['name'] as String,
       species: map['species'] as String,
-      breed: map['breed'] as String,
-      age: (map['age'] as num).toInt(),
-      photoUrl: map['photoUrl'] as String,
+      breed: map['breed'] as String? ?? '',
+      age: (map['age'] as num?)?.toInt() ?? 0,
+      photoUrl: map['photoUrl'] as String? ?? '',
     );
   }
 
@@ -101,11 +101,11 @@ class Appointment {
     return Appointment(
       appId: map['appId'] as String,
       ownerId: map['ownerId'] as String,
-      vetId: map['vetId'] as String,
+      vetId: map['vetId'] as String? ?? '',
       petId: map['petId'] as String,
       dateTime: _dateTimeFromMap(map['dateTime']),
-      reason: map['reason'] as String,
-      status: map['status'] as String,
+      reason: map['reason'] as String? ?? '',
+      status: map['status'] as String? ?? 'pending',
     );
   }
 
@@ -143,10 +143,10 @@ class MedicalRecord {
     return MedicalRecord(
       recordId: map['recordId'] as String,
       petId: map['petId'] as String,
-      vetId: map['vetId'] as String,
+      vetId: map['vetId'] as String? ?? '',
       visitDate: _dateTimeFromMap(map['visitDate']),
-      diagnosis: map['diagnosis'] as String,
-      prescription: map['prescription'] as String,
+      diagnosis: map['diagnosis'] as String? ?? '',
+      prescription: map['prescription'] as String? ?? '',
     );
   }
 
@@ -182,8 +182,8 @@ class ShelterListing {
       listingId: map['listingId'] as String,
       shelterId: map['shelterId'] as String,
       type: map['type'] as String,
-      photoUrl: map['photoUrl'] as String,
-      isAdopted: map['isAdopted'] as bool,
+      photoUrl: map['photoUrl'] as String? ?? '',
+      isAdopted: map['isAdopted'] as bool? ?? false,
     );
   }
 
@@ -194,6 +194,46 @@ class ShelterListing {
       'type': type,
       'photoUrl': photoUrl,
       'isAdopted': isAdopted,
+    };
+  }
+}
+
+class StoreService {
+  const StoreService({
+    required this.serviceId,
+    required this.storeOwnerId,
+    required this.name,
+    required this.description,
+    required this.price,
+    required this.category,
+  });
+
+  final String serviceId;
+  final String storeOwnerId;
+  final String name;
+  final String description;
+  final double price;
+  final String category;
+
+  factory StoreService.fromMap(Map<String, dynamic> map) {
+    return StoreService(
+      serviceId: map['serviceId'] as String,
+      storeOwnerId: map['storeOwnerId'] as String,
+      name: map['name'] as String,
+      description: map['description'] as String? ?? '',
+      price: (map['price'] as num?)?.toDouble() ?? 0.0,
+      category: map['category'] as String? ?? 'General',
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'serviceId': serviceId,
+      'storeOwnerId': storeOwnerId,
+      'name': name,
+      'description': description,
+      'price': price,
+      'category': category,
     };
   }
 }
@@ -209,5 +249,5 @@ DateTime _dateTimeFromMap(Object? value) {
       return converted;
     }
   }
-  throw FormatException('Expected a Firestore timestamp or DateTime');
+  return DateTime.now(); // fallback instead of throwing
 }
