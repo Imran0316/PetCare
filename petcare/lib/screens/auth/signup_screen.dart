@@ -83,10 +83,7 @@ class _SignupScreenState extends State<SignupScreen> {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [
-                    Color(0xFFF9FDF9),
-                    Color(0xFFF2FAF2),
-                  ],
+                  colors: [Color(0xFFF9FDF9), Color(0xFFF2FAF2)],
                 ),
               ),
             ),
@@ -163,7 +160,11 @@ class _SignupScreenState extends State<SignupScreen> {
                           errorBuilder: (_, _, _) => Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.pets, color: AppTheme.primaryDark, size: 24),
+                              Icon(
+                                Icons.pets,
+                                color: AppTheme.primaryDark,
+                                size: 24,
+                              ),
                               const SizedBox(width: 6),
                               Text(
                                 'PawfectCare',
@@ -320,8 +321,8 @@ class _SignupScreenState extends State<SignupScreen> {
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppTheme.primaryDark,
                           foregroundColor: Colors.white,
-                          disabledBackgroundColor:
-                              AppTheme.primaryDark.withValues(alpha: 0.5),
+                          disabledBackgroundColor: AppTheme.primaryDark
+                              .withValues(alpha: 0.5),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(18),
                           ),
@@ -391,6 +392,8 @@ class _SignupScreenState extends State<SignupScreen> {
         return 'Store Name';
       case UserRole.petShelter:
         return 'Shelter Name';
+      case UserRole.veterinarian:
+        return 'Your Name';
     }
   }
 
@@ -402,6 +405,8 @@ class _SignupScreenState extends State<SignupScreen> {
         return 'Happy Paws Store';
       case UserRole.petShelter:
         return 'Forever Home Shelter';
+      case UserRole.veterinarian:
+        return 'Dr. Jane Doe';
     }
   }
 
@@ -417,7 +422,7 @@ class _SignupScreenState extends State<SignupScreen> {
               duration: const Duration(milliseconds: 250),
               curve: Curves.easeInOut,
               margin: EdgeInsets.only(
-                right: role != UserRole.petShelter ? 10 : 0,
+                right: role != UserRole.veterinarian ? 10 : 0,
               ),
               padding: const EdgeInsets.symmetric(vertical: 16),
               decoration: BoxDecoration(
@@ -473,6 +478,8 @@ class _SignupScreenState extends State<SignupScreen> {
         return 'Pet\nStore';
       case UserRole.petShelter:
         return 'Pet\nShelter';
+      case UserRole.veterinarian:
+        return 'Veterinarian';
     }
   }
 
@@ -484,6 +491,8 @@ class _SignupScreenState extends State<SignupScreen> {
         return Icons.store;
       case UserRole.petShelter:
         return Icons.home_outlined;
+      case UserRole.veterinarian:
+        return Icons.medical_services_outlined;
     }
   }
 
@@ -507,14 +516,8 @@ class _SignupScreenState extends State<SignupScreen> {
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
-        labelStyle: GoogleFonts.sora(
-          color: Colors.grey.shade400,
-          fontSize: 14,
-        ),
-        hintStyle: GoogleFonts.sora(
-          color: Colors.grey.shade300,
-          fontSize: 14,
-        ),
+        labelStyle: GoogleFonts.sora(color: Colors.grey.shade400, fontSize: 14),
+        hintStyle: GoogleFonts.sora(color: Colors.grey.shade300, fontSize: 14),
         prefixIcon: prefixIcon != null
             ? Icon(prefixIcon, color: AppTheme.primaryDark, size: 22)
             : null,

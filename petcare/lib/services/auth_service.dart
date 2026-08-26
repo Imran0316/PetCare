@@ -6,7 +6,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 enum UserRole {
   petOwner('Pet Owner'),
   petStore('Pet Store Owner'),
-  petShelter('Pet Shelter');
+  petShelter('Pet Shelter'),
+  veterinarian('Veterinarian');
 
   final String label;
   const UserRole(this.label);
@@ -22,8 +23,8 @@ enum UserRole {
 /// Wraps Firebase Auth and Firestore user profile creation.
 class AuthService extends ChangeNotifier {
   AuthService({fb_auth.FirebaseAuth? auth, FirebaseFirestore? firestore})
-      : _auth = auth ?? fb_auth.FirebaseAuth.instance,
-        _firestore = firestore ?? FirebaseFirestore.instance;
+    : _auth = auth ?? fb_auth.FirebaseAuth.instance,
+      _firestore = firestore ?? FirebaseFirestore.instance;
 
   final fb_auth.FirebaseAuth _auth;
   final FirebaseFirestore _firestore;
@@ -72,10 +73,7 @@ class AuthService extends ChangeNotifier {
     required String password,
   }) async {
     try {
-      await _auth.signInWithEmailAndPassword(
-        email: email,
-        password: password,
-      );
+      await _auth.signInWithEmailAndPassword(email: email, password: password);
       notifyListeners();
       return null; // success
     } on fb_auth.FirebaseAuthException catch (e) {
@@ -94,7 +92,10 @@ class AuthService extends ChangeNotifier {
   /// Fetch the user's role from Firestore.
   Future<UserRole?> getUserRole() async {
     if (currentUser == null) return null;
-    final doc = await _firestore.collection('users').doc(currentUser!.uid).get();
+    final doc = await _firestore
+        .collection('users')
+        .doc(currentUser!.uid)
+        .get();
     if (!doc.exists) return null;
     final data = doc.data()!;
     return UserRole.fromString(data['role'] as String? ?? 'petOwner');
@@ -103,7 +104,10 @@ class AuthService extends ChangeNotifier {
   /// Get the full user profile map from Firestore.
   Future<Map<String, dynamic>?> getUserProfile() async {
     if (currentUser == null) return null;
-    final doc = await _firestore.collection('users').doc(currentUser!.uid).get();
+    final doc = await _firestore
+        .collection('users')
+        .doc(currentUser!.uid)
+        .get();
     if (!doc.exists) return null;
     return doc.data();
   }

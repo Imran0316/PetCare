@@ -7,7 +7,7 @@ const _uuid = Uuid();
 
 class FirestoreService {
   FirestoreService({FirebaseFirestore? firestore})
-      : _firestore = firestore ?? FirebaseFirestore.instance;
+    : _firestore = firestore ?? FirebaseFirestore.instance;
 
   final FirebaseFirestore _firestore;
 
@@ -31,8 +31,7 @@ class FirestoreService {
       _firestore.collection('storeServices');
 
   // ── Users ──────────────────────────────────────────────────────────
-  Future<void> saveUser(User user) =>
-      _users.doc(user.uid).set(user.toMap());
+  Future<void> saveUser(User user) => _users.doc(user.uid).set(user.toMap());
 
   Future<DocumentSnapshot<Map<String, dynamic>>> getUser(String uid) =>
       _users.doc(uid).get();
@@ -65,23 +64,22 @@ class FirestoreService {
         .where('ownerId', isEqualTo: ownerId)
         .snapshots()
         .map(
-          (snapshot) => snapshot.docs
-              .map((doc) => Pet.fromMap(doc.data()))
-              .toList(),
+          (snapshot) =>
+              snapshot.docs.map((doc) => Pet.fromMap(doc.data())).toList(),
         );
   }
 
   /// Watch a single pet.
   Stream<Pet?> watchPet(String petId) {
-    return _pets.doc(petId).snapshots().map(
-          (doc) => doc.exists ? Pet.fromMap(doc.data()!) : null,
-        );
+    return _pets
+        .doc(petId)
+        .snapshots()
+        .map((doc) => doc.exists ? Pet.fromMap(doc.data()!) : null);
   }
 
   // ── Appointments (scoped to owner) ─────────────────────────────────
   Future<String> saveAppointment(Appointment appointment) async {
-    final id =
-        appointment.appId.isEmpty ? _uuid.v4() : appointment.appId;
+    final id = appointment.appId.isEmpty ? _uuid.v4() : appointment.appId;
     final newAppt = Appointment(
       appId: id,
       ownerId: appointment.ownerId,
@@ -95,10 +93,9 @@ class FirestoreService {
     return id;
   }
 
-  Future<void> updateAppointment(Appointment appointment) =>
-      _appointments
-          .doc(appointment.appId)
-          .set(appointment.toMap(), SetOptions(merge: true));
+  Future<void> updateAppointment(Appointment appointment) => _appointments
+      .doc(appointment.appId)
+      .set(appointment.toMap(), SetOptions(merge: true));
 
   Future<void> deleteAppointment(String appId) =>
       _appointments.doc(appId).delete();
@@ -114,10 +111,21 @@ class FirestoreService {
         );
   }
 
+  /// Watch appointments assigned to a veterinarian.
+  Stream<List<Appointment>> watchAppointmentsForVet(String vetId) {
+    return _appointments
+        .where('vetId', isEqualTo: vetId)
+        .snapshots()
+        .map(
+          (snapshot) => snapshot.docs
+              .map((doc) => Appointment.fromMap(doc.data()))
+              .toList(),
+        );
+  }
+
   // ── Medical Records (scoped to pet) ────────────────────────────────
   Future<String> saveMedicalRecord(MedicalRecord record) async {
-    final id =
-        record.recordId.isEmpty ? _uuid.v4() : record.recordId;
+    final id = record.recordId.isEmpty ? _uuid.v4() : record.recordId;
     final newRecord = MedicalRecord(
       recordId: id,
       petId: record.petId,
@@ -143,8 +151,7 @@ class FirestoreService {
 
   // ── Shelter Listings (scoped to shelter) ───────────────────────────
   Future<String> saveShelterListing(ShelterListing listing) async {
-    final id =
-        listing.listingId.isEmpty ? _uuid.v4() : listing.listingId;
+    final id = listing.listingId.isEmpty ? _uuid.v4() : listing.listingId;
     final newListing = ShelterListing(
       listingId: id,
       shelterId: listing.shelterId,
@@ -156,10 +163,9 @@ class FirestoreService {
     return id;
   }
 
-  Future<void> updateShelterListing(ShelterListing listing) =>
-      _shelterListings
-          .doc(listing.listingId)
-          .set(listing.toMap(), SetOptions(merge: true));
+  Future<void> updateShelterListing(ShelterListing listing) => _shelterListings
+      .doc(listing.listingId)
+      .set(listing.toMap(), SetOptions(merge: true));
 
   Future<void> deleteShelterListing(String listingId) =>
       _shelterListings.doc(listingId).delete();
@@ -202,10 +208,9 @@ class FirestoreService {
     return id;
   }
 
-  Future<void> updateStoreService(StoreService service) =>
-      _storeServices
-          .doc(service.serviceId)
-          .set(service.toMap(), SetOptions(merge: true));
+  Future<void> updateStoreService(StoreService service) => _storeServices
+      .doc(service.serviceId)
+      .set(service.toMap(), SetOptions(merge: true));
 
   Future<void> deleteStoreService(String serviceId) =>
       _storeServices.doc(serviceId).delete();

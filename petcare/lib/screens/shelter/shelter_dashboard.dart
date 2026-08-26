@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../../services/auth_service.dart';
@@ -22,6 +21,7 @@ class _ShelterDashboardState extends State<ShelterDashboard> {
   @override
   Widget build(BuildContext context) {
     final screens = [
+      const _OverviewTab(),
       const _MyListingsTab(),
       const _AvailableTab(),
       const _ProfileTab(),
@@ -35,7 +35,7 @@ class _ShelterDashboardState extends State<ShelterDashboard> {
             const Text('🏠 '),
             Text(
               'PawfectCare Shelter',
-              style: GoogleFonts.poppins(fontWeight: FontWeight.bold),
+              style: AppTheme.sora(fontWeight: FontWeight.bold),
             ),
           ],
         ),
@@ -48,26 +48,241 @@ class _ShelterDashboardState extends State<ShelterDashboard> {
         ],
       ),
       body: screens[_currentTab],
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _currentTab,
-        onTap: (i) => setState(() => _currentTab = i),
-        items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.home),
-            label: 'My Listings',
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _currentTab,
+        onDestinationSelected: (index) => setState(() => _currentTab = index),
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.dashboard_outlined),
+            selectedIcon: Icon(Icons.dashboard),
+            label: 'Overview',
           ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.pets),
+          NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home),
+            label: 'Listings',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.pets_outlined),
+            selectedIcon: Icon(Icons.pets),
             label: 'Available',
           ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.person),
+          NavigationDestination(
+            icon: Icon(Icons.person_outline),
+            selectedIcon: Icon(Icons.person),
             label: 'Profile',
           ),
         ],
       ),
     );
   }
+}
+
+class _OverviewTab extends StatelessWidget {
+  const _OverviewTab();
+
+  @override
+  Widget build(BuildContext context) {
+    final shelterId = context.read<AuthService>().currentUser?.uid ?? '';
+    return StreamBuilder<List<ShelterListing>>(
+      stream: FirestoreService().watchListingsForShelter(shelterId),
+      builder: (context, snapshot) {
+        final listings = snapshot.data ?? [];
+        final available = listings
+            .where((listing) => !listing.isAdopted)
+            .length;
+        final adopted = listings.length - available;
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 32),
+          children: [
+            Text(
+              'Welcome back,',
+              style: AppTheme.sora(fontSize: 14, color: AppTheme.textLight),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              'Pet shelter',
+              style: AppTheme.sora(fontSize: 27, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 20),
+            _ShelterBanner(
+              onAddListing: () => _openAddListing(context),
+              count: available,
+            ),
+            const SizedBox(height: 22),
+            Row(
+              children: [
+                Expanded(
+                  child: _MetricTile(
+                    icon: Icons.home_work_outlined,
+                    value: '${listings.length}',
+                    label: 'Total listings',
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _MetricTile(
+                    icon: Icons.favorite_outline,
+                    value: '$adopted',
+                    label: 'Adopted',
+                    color: const Color(0xFF3676B8),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 28),
+            Text(
+              'Recently listed',
+              style: AppTheme.sora(fontSize: 17, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 12),
+            if (listings.isEmpty)
+              _EmptyListingCard(onAddListing: () => _openAddListing(context))
+            else
+              ...listings
+                  .take(3)
+                  .map((listing) => _ListingCard(listing: listing)),
+          ],
+        );
+      },
+    );
+  }
+
+  void _openAddListing(BuildContext context) => Navigator.of(
+    context,
+  ).push(MaterialPageRoute(builder: (_) => const AddListingScreen()));
+}
+
+class _ShelterBanner extends StatelessWidget {
+  const _ShelterBanner({required this.onAddListing, required this.count});
+  final VoidCallback onAddListing;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.fromLTRB(20, 20, 16, 18),
+    decoration: BoxDecoration(
+      color: AppTheme.primaryDark,
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Help every pet\nfind their home.',
+                style: AppTheme.sora(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
+                  height: 1.25,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                '$count pets currently looking for a family',
+                style: AppTheme.sora(
+                  fontSize: 12,
+                  color: Colors.white.withValues(alpha: 0.82),
+                ),
+              ),
+              const SizedBox(height: 15),
+              TextButton.icon(
+                onPressed: onAddListing,
+                icon: const Icon(Icons.add, size: 17),
+                label: const Text('Add listing'),
+                style: TextButton.styleFrom(
+                  foregroundColor: AppTheme.textDark,
+                  backgroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 13,
+                    vertical: 9,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const Icon(
+          Icons.home_work_outlined,
+          color: AppTheme.primaryLight,
+          size: 64,
+        ),
+      ],
+    ),
+  );
+}
+
+class _MetricTile extends StatelessWidget {
+  const _MetricTile({
+    required this.icon,
+    required this.value,
+    required this.label,
+    this.color = AppTheme.primaryDark,
+  });
+  final IconData icon;
+  final String value;
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: Colors.grey.shade100),
+    ),
+    child: Row(
+      children: [
+        Icon(icon, color: color, size: 24),
+        const SizedBox(width: 11),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              value,
+              style: AppTheme.sora(fontSize: 20, fontWeight: FontWeight.w700),
+            ),
+            Text(
+              label,
+              style: AppTheme.sora(fontSize: 11, color: AppTheme.textLight),
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
+}
+
+class _EmptyListingCard extends StatelessWidget {
+  const _EmptyListingCard({required this.onAddListing});
+  final VoidCallback onAddListing;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(18),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: Colors.grey.shade100),
+    ),
+    child: Row(
+      children: [
+        const Icon(Icons.home_outlined, color: AppTheme.primaryDark, size: 28),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            'Start by adding a pet looking for a home.',
+            style: AppTheme.sora(fontSize: 13, color: AppTheme.textLight),
+          ),
+        ),
+        TextButton(onPressed: onAddListing, child: const Text('Add')),
+      ],
+    ),
+  );
 }
 
 // ═════════════════════════════════════════════════════════════════════
@@ -96,9 +311,9 @@ class _MyListingsTab extends StatelessWidget {
             title: 'No Listings Yet',
             subtitle: 'Add a pet that\'s looking for a forever home',
             actionText: 'Add Listing',
-            onAction: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const AddListingScreen()),
-            ),
+            onAction: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const AddListingScreen())),
           );
         }
 
@@ -161,7 +376,7 @@ class _ListingCard extends StatelessWidget {
                 children: [
                   Text(
                     listing.type,
-                    style: GoogleFonts.poppins(
+                    style: AppTheme.sora(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
                     ),
@@ -180,7 +395,7 @@ class _ListingCard extends StatelessWidget {
                     ),
                     child: Text(
                       listing.isAdopted ? 'Adopted ✅' : 'Available 💚',
-                      style: GoogleFonts.poppins(
+                      style: AppTheme.sora(
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
                         color: listing.isAdopted
@@ -248,7 +463,7 @@ class _AvailableTab extends StatelessWidget {
                         children: [
                           Text(
                             listing.type,
-                            style: GoogleFonts.poppins(
+                            style: AppTheme.sora(
                               fontSize: 16,
                               fontWeight: FontWeight.w600,
                             ),
@@ -256,12 +471,11 @@ class _AvailableTab extends StatelessWidget {
                           const SizedBox(height: 4),
                           Text(
                             'Looking for a forever home 💚',
-                            style: GoogleFonts.poppins(
+                            style: AppTheme.sora(
                               fontSize: 13,
-                              color: Theme.of(context)
-                                  .textTheme
-                                  .bodySmall
-                                  ?.color,
+                              color: Theme.of(
+                                context,
+                              ).textTheme.bodySmall?.color,
                             ),
                           ),
                         ],
@@ -278,7 +492,7 @@ class _AvailableTab extends StatelessWidget {
                       ),
                       child: Text(
                         'Adopt',
-                        style: GoogleFonts.poppins(
+                        style: AppTheme.sora(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
                           color: AppTheme.primaryDark,
@@ -332,8 +546,8 @@ class _ProfileTab extends StatelessWidget {
             Text(
               auth.currentUser?.email ?? '',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).textTheme.bodySmall?.color,
-                  ),
+                color: Theme.of(context).textTheme.bodySmall?.color,
+              ),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 4),
@@ -345,7 +559,7 @@ class _ProfileTab extends StatelessWidget {
               ),
               child: Text(
                 'Pet Shelter',
-                style: GoogleFonts.poppins(
+                style: AppTheme.sora(
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
                   color: AppTheme.primaryDark,
@@ -354,9 +568,21 @@ class _ProfileTab extends StatelessWidget {
             ),
             const SizedBox(height: 32),
 
-            _profileTile(Icons.home_outlined, 'Shelter Name', profile?['name'] ?? '-'),
-            _profileTile(Icons.email_outlined, 'Email', profile?['email'] ?? '-'),
-            _profileTile(Icons.phone_outlined, 'Phone', profile?['phone'] ?? '-'),
+            _profileTile(
+              Icons.home_outlined,
+              'Shelter Name',
+              profile?['name'] ?? '-',
+            ),
+            _profileTile(
+              Icons.email_outlined,
+              'Email',
+              profile?['email'] ?? '-',
+            ),
+            _profileTile(
+              Icons.phone_outlined,
+              'Phone',
+              profile?['phone'] ?? '-',
+            ),
 
             const SizedBox(height: 32),
 
@@ -365,7 +591,7 @@ class _ProfileTab extends StatelessWidget {
               icon: const Icon(Icons.logout, color: Colors.red),
               label: Text(
                 'Sign Out',
-                style: GoogleFonts.poppins(
+                style: AppTheme.sora(
                   color: Colors.red,
                   fontWeight: FontWeight.w600,
                 ),
@@ -390,11 +616,11 @@ class _ProfileTab extends StatelessWidget {
         leading: Icon(icon, color: AppTheme.primaryDark),
         title: Text(
           label,
-          style: GoogleFonts.poppins(fontSize: 12, color: Colors.grey),
+          style: AppTheme.sora(fontSize: 12, color: Colors.grey),
         ),
         subtitle: Text(
           value,
-          style: GoogleFonts.poppins(fontSize: 15, fontWeight: FontWeight.w500),
+          style: AppTheme.sora(fontSize: 15, fontWeight: FontWeight.w500),
         ),
       ),
     );

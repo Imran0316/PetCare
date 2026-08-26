@@ -9,6 +9,7 @@ import 'screens/auth/welcome_screen.dart';
 import 'screens/owner/owner_dashboard.dart';
 import 'screens/store/store_dashboard.dart';
 import 'screens/shelter/shelter_dashboard.dart';
+import 'screens/vet/veterinarian_dashboard.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -99,6 +100,8 @@ class AuthGate extends StatelessWidget {
                   return const StoreDashboard();
                 case UserRole.petShelter:
                   return const ShelterDashboard();
+                case UserRole.veterinarian:
+                  return const VeterinarianDashboard();
               }
             },
           );

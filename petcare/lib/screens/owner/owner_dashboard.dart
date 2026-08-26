@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../../services/auth_service.dart';
@@ -21,7 +20,8 @@ class _OwnerDashboardState extends State<OwnerDashboard> {
 
   @override
   Widget build(BuildContext context) {
-    final screens = [
+    final tabs = [
+      const _HomeTab(),
       const _MyPetsTab(),
       const _AppointmentsTab(),
       const _ProfileTab(),
@@ -35,7 +35,7 @@ class _OwnerDashboardState extends State<OwnerDashboard> {
             const Text('🐾 '),
             Text(
               'PawfectCare',
-              style: GoogleFonts.poppins(fontWeight: FontWeight.bold),
+              style: AppTheme.sora(fontWeight: FontWeight.bold),
             ),
           ],
         ),
@@ -47,22 +47,367 @@ class _OwnerDashboardState extends State<OwnerDashboard> {
           ),
         ],
       ),
-      body: screens[_currentTab],
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _currentTab,
-        onTap: (i) => setState(() => _currentTab = i),
-        items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.pets),
+      body: tabs[_currentTab],
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _currentTab,
+        onDestinationSelected: (index) => setState(() => _currentTab = index),
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home),
+            label: 'Home',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.pets_outlined),
+            selectedIcon: Icon(Icons.pets),
             label: 'My Pets',
           ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.calendar_today),
-            label: 'Appointments',
+          NavigationDestination(
+            icon: Icon(Icons.event_outlined),
+            selectedIcon: Icon(Icons.event),
+            label: 'Visits',
           ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.person),
+          NavigationDestination(
+            icon: Icon(Icons.person_outline),
+            selectedIcon: Icon(Icons.person),
             label: 'Profile',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HomeTab extends StatelessWidget {
+  const _HomeTab();
+
+  @override
+  Widget build(BuildContext context) {
+    final userId = context.read<AuthService>().currentUser?.uid ?? '';
+    final firestore = FirestoreService();
+    return StreamBuilder<List<Pet>>(
+      stream: firestore.watchPetsForUser(userId),
+      builder: (context, petSnapshot) {
+        final pets = petSnapshot.data ?? [];
+        return StreamBuilder<List<Appointment>>(
+          stream: firestore.watchAppointmentsForUser(userId),
+          builder: (context, appointmentSnapshot) {
+            final appointments = appointmentSnapshot.data ?? [];
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 32),
+              children: [
+                Text(
+                  'Good to see you,',
+                  style: AppTheme.sora(fontSize: 14, color: AppTheme.textLight),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  'Pet parent',
+                  style: AppTheme.sora(
+                    fontSize: 27,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                _WelcomeBanner(onAddPet: () => _openAddPet(context)),
+                const SizedBox(height: 22),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _MetricTile(
+                        icon: Icons.pets,
+                        value: '${pets.length}',
+                        label: 'My pets',
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _MetricTile(
+                        icon: Icons.event_available,
+                        value: '${appointments.length}',
+                        label: 'Visits',
+                        color: const Color(0xFF3676B8),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 28),
+                Text(
+                  'Quick actions',
+                  style: AppTheme.sora(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _QuickAction(
+                        icon: Icons.add_circle_outline,
+                        label: 'Add a pet',
+                        onTap: () => _openAddPet(context),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _QuickAction(
+                        icon: Icons.calendar_month_outlined,
+                        label: 'Book a visit',
+                        onTap: () => _showComingSoon(context),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 28),
+                Text(
+                  'Your pets',
+                  style: AppTheme.sora(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                if (pets.isEmpty)
+                  _EmptyPetsCard(onAddPet: () => _openAddPet(context))
+                else
+                  ...pets.take(2).map((pet) => _PetCard(pet: pet)),
+                const SizedBox(height: 20),
+                Text(
+                  'Next visit',
+                  style: AppTheme.sora(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                _NextVisitCard(
+                  appointment: appointments.isEmpty ? null : appointments.first,
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  void _openAddPet(BuildContext context) => Navigator.of(
+    context,
+  ).push(MaterialPageRoute(builder: (_) => const AddPetScreen()));
+
+  void _showComingSoon(BuildContext context) =>
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Booking visits is coming soon.')),
+      );
+}
+
+class _WelcomeBanner extends StatelessWidget {
+  const _WelcomeBanner({required this.onAddPet});
+  final VoidCallback onAddPet;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.fromLTRB(20, 20, 16, 18),
+    decoration: BoxDecoration(
+      color: AppTheme.primaryDark,
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Every day is better\nwith a pet.',
+                style: AppTheme.sora(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
+                  height: 1.25,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Keep their care in one happy place.',
+                style: AppTheme.sora(
+                  fontSize: 12,
+                  color: Colors.white.withValues(alpha: 0.82),
+                ),
+              ),
+              const SizedBox(height: 15),
+              TextButton.icon(
+                onPressed: onAddPet,
+                icon: const Icon(Icons.add, size: 17),
+                label: const Text('Add a pet'),
+                style: TextButton.styleFrom(
+                  foregroundColor: AppTheme.textDark,
+                  backgroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 13,
+                    vertical: 9,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const Icon(
+          Icons.favorite_rounded,
+          color: AppTheme.primaryLight,
+          size: 66,
+        ),
+      ],
+    ),
+  );
+}
+
+class _MetricTile extends StatelessWidget {
+  const _MetricTile({
+    required this.icon,
+    required this.value,
+    required this.label,
+    this.color = AppTheme.primaryDark,
+  });
+  final IconData icon;
+  final String value;
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: Colors.grey.shade100),
+    ),
+    child: Row(
+      children: [
+        Icon(icon, color: color, size: 24),
+        const SizedBox(width: 11),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              value,
+              style: AppTheme.sora(fontSize: 20, fontWeight: FontWeight.w700),
+            ),
+            Text(
+              label,
+              style: AppTheme.sora(fontSize: 11, color: AppTheme.textLight),
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
+}
+
+class _QuickAction extends StatelessWidget {
+  const _QuickAction({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => OutlinedButton.icon(
+    onPressed: onTap,
+    icon: Icon(icon, size: 19),
+    label: Text(label),
+    style: OutlinedButton.styleFrom(
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      textStyle: AppTheme.sora(fontSize: 12, fontWeight: FontWeight.w600),
+    ),
+  );
+}
+
+class _EmptyPetsCard extends StatelessWidget {
+  const _EmptyPetsCard({required this.onAddPet});
+  final VoidCallback onAddPet;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(18),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: Colors.grey.shade100),
+    ),
+    child: Row(
+      children: [
+        const Icon(Icons.pets_outlined, color: AppTheme.primaryDark, size: 28),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            'Your pet family starts here.',
+            style: AppTheme.sora(fontSize: 13, color: AppTheme.textLight),
+          ),
+        ),
+        TextButton(onPressed: onAddPet, child: const Text('Add')),
+      ],
+    ),
+  );
+}
+
+class _NextVisitCard extends StatelessWidget {
+  const _NextVisitCard({this.appointment});
+  final Appointment? appointment;
+
+  @override
+  Widget build(BuildContext context) {
+    final date = appointment?.dateTime;
+    return Container(
+      padding: const EdgeInsets.all(17),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Colors.grey.shade100),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(11),
+            decoration: BoxDecoration(
+              color: AppTheme.softGreen,
+              borderRadius: BorderRadius.circular(13),
+            ),
+            child: const Icon(
+              Icons.calendar_today_outlined,
+              color: AppTheme.primaryDark,
+              size: 22,
+            ),
+          ),
+          const SizedBox(width: 13),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  appointment == null
+                      ? 'No visits scheduled'
+                      : (appointment!.reason.isEmpty
+                            ? 'Vet visit'
+                            : appointment!.reason),
+                  style: AppTheme.sora(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  appointment == null
+                      ? 'Your upcoming appointments will appear here.'
+                      : '${date!.day}/${date.month}/${date.year}',
+                  style: AppTheme.sora(fontSize: 12, color: AppTheme.textLight),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -96,9 +441,9 @@ class _MyPetsTab extends StatelessWidget {
             title: 'No Pets Yet',
             subtitle: 'Add your first furry (or scaly!) friend',
             actionText: 'Add Pet',
-            onAction: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const AddPetScreen()),
-            ),
+            onAction: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const AddPetScreen())),
           );
         }
 
@@ -107,9 +452,9 @@ class _MyPetsTab extends StatelessWidget {
             SectionHeader(
               title: 'My Pets (${pets.length})',
               actionText: '+ Add',
-              onAction: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const AddPetScreen()),
-              ),
+              onAction: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const AddPetScreen())),
             ),
             Expanded(
               child: ListView.builder(
@@ -147,7 +492,7 @@ class _PetCard extends StatelessWidget {
                 children: [
                   Text(
                     pet.name,
-                    style: GoogleFonts.poppins(
+                    style: AppTheme.sora(
                       fontSize: 18,
                       fontWeight: FontWeight.w600,
                     ),
@@ -155,7 +500,7 @@ class _PetCard extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     '${pet.species} • ${pet.breed}',
-                    style: GoogleFonts.poppins(
+                    style: AppTheme.sora(
                       fontSize: 13,
                       color: Theme.of(context).textTheme.bodySmall?.color,
                     ),
@@ -163,7 +508,7 @@ class _PetCard extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     '${pet.age} ${pet.age == 1 ? 'year' : 'years'} old',
-                    style: GoogleFonts.poppins(
+                    style: AppTheme.sora(
                       fontSize: 12,
                       color: AppTheme.primaryDark,
                       fontWeight: FontWeight.w500,
@@ -221,7 +566,9 @@ class _AppointmentsTab extends StatelessWidget {
             return Card(
               child: ListTile(
                 leading: CircleAvatar(
-                  backgroundColor: _statusColor(appt.status).withValues(alpha: 0.15),
+                  backgroundColor: _statusColor(
+                    appt.status,
+                  ).withValues(alpha: 0.15),
                   child: Icon(
                     Icons.calendar_today,
                     color: _statusColor(appt.status),
@@ -230,11 +577,11 @@ class _AppointmentsTab extends StatelessWidget {
                 ),
                 title: Text(
                   appt.reason.isEmpty ? 'Vet Visit' : appt.reason,
-                  style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
+                  style: AppTheme.sora(fontWeight: FontWeight.w600),
                 ),
                 subtitle: Text(
                   '${appt.dateTime.day}/${appt.dateTime.month}/${appt.dateTime.year}',
-                  style: GoogleFonts.poppins(fontSize: 13),
+                  style: AppTheme.sora(fontSize: 13),
                 ),
                 trailing: Container(
                   padding: const EdgeInsets.symmetric(
@@ -247,7 +594,7 @@ class _AppointmentsTab extends StatelessWidget {
                   ),
                   child: Text(
                     appt.status,
-                    style: GoogleFonts.poppins(
+                    style: AppTheme.sora(
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
                       color: _statusColor(appt.status),
@@ -297,9 +644,7 @@ class _ProfileTab extends StatelessWidget {
           children: [
             const SizedBox(height: 16),
             // Avatar
-            const Center(
-              child: PawfectLogo(size: 80),
-            ),
+            const Center(child: PawfectLogo(size: 80)),
             const SizedBox(height: 16),
             Text(
               profile?['name'] ?? 'Pet Owner',
@@ -310,8 +655,8 @@ class _ProfileTab extends StatelessWidget {
             Text(
               user?.email ?? '',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).textTheme.bodySmall?.color,
-                  ),
+                color: Theme.of(context).textTheme.bodySmall?.color,
+              ),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 4),
@@ -323,7 +668,7 @@ class _ProfileTab extends StatelessWidget {
               ),
               child: Text(
                 'Pet Owner',
-                style: GoogleFonts.poppins(
+                style: AppTheme.sora(
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
                   color: AppTheme.primaryDark,
@@ -334,8 +679,16 @@ class _ProfileTab extends StatelessWidget {
 
             // Profile info
             _profileTile(Icons.person_outline, 'Name', profile?['name'] ?? '-'),
-            _profileTile(Icons.email_outlined, 'Email', profile?['email'] ?? '-'),
-            _profileTile(Icons.phone_outlined, 'Phone', profile?['phone'] ?? '-'),
+            _profileTile(
+              Icons.email_outlined,
+              'Email',
+              profile?['email'] ?? '-',
+            ),
+            _profileTile(
+              Icons.phone_outlined,
+              'Phone',
+              profile?['phone'] ?? '-',
+            ),
 
             const SizedBox(height: 32),
 
@@ -345,7 +698,7 @@ class _ProfileTab extends StatelessWidget {
               icon: const Icon(Icons.logout, color: Colors.red),
               label: Text(
                 'Sign Out',
-                style: GoogleFonts.poppins(
+                style: AppTheme.sora(
                   color: Colors.red,
                   fontWeight: FontWeight.w600,
                 ),
@@ -370,17 +723,11 @@ class _ProfileTab extends StatelessWidget {
         leading: Icon(icon, color: AppTheme.primaryDark),
         title: Text(
           label,
-          style: GoogleFonts.poppins(
-            fontSize: 12,
-            color: Colors.grey,
-          ),
+          style: AppTheme.sora(fontSize: 12, color: Colors.grey),
         ),
         subtitle: Text(
           value,
-          style: GoogleFonts.poppins(
-            fontSize: 15,
-            fontWeight: FontWeight.w500,
-          ),
+          style: AppTheme.sora(fontSize: 15, fontWeight: FontWeight.w500),
         ),
       ),
     );
