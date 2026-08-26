@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../models/pawfectcare_models.dart';
 import '../../services/auth_service.dart';
 import '../../services/firestore_service.dart';
+import '../../services/notification_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/shared_widgets.dart';
 
@@ -80,6 +81,15 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
           reason: _reasonController.text.trim(),
           status: 'pending',
         ),
+      );
+      await FirestoreService().addNotification(
+        userId: ownerId,
+        title: 'Appointment requested',
+        body: 'Your visit request has been sent to the veterinarian.',
+      );
+      await NotificationService.instance.show(
+        title: 'Appointment requested',
+        body: 'Your PawfectCare visit request was sent successfully.',
       );
     } catch (error) {
       if (mounted) {

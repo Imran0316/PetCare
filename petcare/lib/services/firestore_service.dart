@@ -11,6 +11,16 @@ class FirestoreService {
 
   final FirebaseFirestore _firestore;
 
+  static Future<void> configureOfflinePersistence() async {
+    try {
+      FirebaseFirestore.instance.settings = const Settings(
+        persistenceEnabled: true,
+      );
+    } catch (_) {
+      // Persistence may already be configured by the platform.
+    }
+  }
+
   // ── Collection references ──────────────────────────────────────────
   CollectionReference<Map<String, dynamic>> get _users =>
       _firestore.collection('users');
@@ -32,6 +42,12 @@ class FirestoreService {
 
   CollectionReference<Map<String, dynamic>> get _adoptionRequests =>
       _firestore.collection('adoptionRequests');
+
+  CollectionReference<Map<String, dynamic>> get _notifications =>
+      _firestore.collection('notifications');
+
+  CollectionReference<Map<String, dynamic>> get _feedback =>
+      _firestore.collection('feedback');
 
   // ── Users ──────────────────────────────────────────────────────────
   Future<void> saveUser(User user) => _users.doc(user.uid).set(user.toMap());
@@ -254,6 +270,51 @@ class FirestoreService {
                 .toList(),
           );
 
+  Stream<List<Map<String, dynamic>>> watchNotifications(String userId) {
+    return _notifications.where('userId', isEqualTo: userId).snapshots().map((
+      snapshot,
+    ) {
+      final notifications = snapshot.docs
+          .map((doc) => {'id': doc.id, ...doc.data()})
+          .toList();
+      notifications.sort((a, b) {
+        final left = a['createdAt'];
+        final right = b['createdAt'];
+        if (left is Timestamp && right is Timestamp) {
+          return right.compareTo(left);
+        }
+        return 0;
+      });
+      return notifications;
+    });
+  }
+
+  Future<void> submitFeedback({
+    required String userId,
+    required String type,
+    required String message,
+  }) {
+    return _feedback.add({
+      'userId': userId,
+      'type': type,
+      'message': message,
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  Future<void> addNotification({
+    required String userId,
+    required String title,
+    required String body,
+  }) {
+    return _notifications.add({
+      'userId': userId,
+      'title': title,
+      'body': body,
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+  }
+
   // ── Store Services (scoped to store owner) ─────────────────────────
   Future<String> saveStoreService(StoreService service) async {
     final id = service.serviceId.isEmpty ? _uuid.v4() : service.serviceId;
@@ -285,6 +346,13 @@ class FirestoreService {
               .map((doc) => StoreService.fromMap(doc.data()))
               .toList(),
         );
+  }
+
+  Stream<List<StoreService>> watchAllStoreServices() {
+    return _storeServices.snapshots().map(
+      (snapshot) =>
+          snapshot.docs.map((doc) => StoreService.fromMap(doc.data())).toList(),
+    );
   }
 
   // ── Generic helpers ────────────────────────────────────────────────

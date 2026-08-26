@@ -89,6 +89,43 @@ class AuthService extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<String?> resetPassword(String email) async {
+    try {
+      await _auth.sendPasswordResetEmail(email: email.trim());
+      return null;
+    } on fb_auth.FirebaseAuthException catch (e) {
+      return _friendlyError(e);
+    }
+  }
+
+  Future<String?> updateProfile({
+    required String name,
+    required String phone,
+  }) async {
+    try {
+      final uid = currentUser?.uid;
+      if (uid == null) return 'Please sign in again.';
+      await _firestore.collection('users').doc(uid).set({
+        'name': name.trim(),
+        'phone': phone.trim(),
+      }, SetOptions(merge: true));
+      await currentUser?.updateDisplayName(name.trim());
+      notifyListeners();
+      return null;
+    } catch (e) {
+      return e.toString();
+    }
+  }
+
+  Future<String?> changePassword(String password) async {
+    try {
+      await currentUser?.updatePassword(password);
+      return null;
+    } on fb_auth.FirebaseAuthException catch (e) {
+      return _friendlyError(e);
+    }
+  }
+
   /// Fetch the user's role from Firestore.
   Future<UserRole?> getUserRole() async {
     if (currentUser == null) return null;

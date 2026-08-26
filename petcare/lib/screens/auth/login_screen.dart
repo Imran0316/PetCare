@@ -73,10 +73,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [
-                    Color(0xFFF9FDF9),
-                    Color(0xFFF2FAF2),
-                  ],
+                  colors: [Color(0xFFF9FDF9), Color(0xFFF2FAF2)],
                 ),
               ),
             ),
@@ -117,7 +114,11 @@ class _LoginScreenState extends State<LoginScreen> {
                         errorBuilder: (_, _, _) => Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.pets, color: AppTheme.primaryDark, size: 28),
+                            Icon(
+                              Icons.pets,
+                              color: AppTheme.primaryDark,
+                              size: 28,
+                            ),
                             const SizedBox(width: 6),
                             Text(
                               'PawfectCare',
@@ -185,7 +186,9 @@ class _LoginScreenState extends State<LoginScreen> {
                           prefixIcon: Icons.lock_outline,
                           suffixIcon: GestureDetector(
                             onTap: () {
-                              setState(() => _obscurePassword = !_obscurePassword);
+                              setState(
+                                () => _obscurePassword = !_obscurePassword,
+                              );
                             },
                             child: Icon(
                               _obscurePassword
@@ -214,11 +217,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     alignment: Alignment.centerRight,
                     child: TextButton(
                       onPressed: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Forgot password coming soon!'),
-                          ),
-                        );
+                        _showResetPasswordDialog(context);
                       },
                       child: Text(
                         'Forgot Password?',
@@ -241,8 +240,8 @@ class _LoginScreenState extends State<LoginScreen> {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppTheme.primaryDark,
                         foregroundColor: Colors.white,
-                        disabledBackgroundColor:
-                            AppTheme.primaryDark.withValues(alpha: 0.5),
+                        disabledBackgroundColor: AppTheme.primaryDark
+                            .withValues(alpha: 0.5),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(18),
                         ),
@@ -309,6 +308,40 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
+  Future<void> _showResetPasswordDialog(BuildContext context) async {
+    final email = TextEditingController();
+    final auth = context.read<AuthService>();
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Reset password'),
+        content: TextField(
+          controller: email,
+          keyboardType: TextInputType.emailAddress,
+          decoration: const InputDecoration(labelText: 'Email address'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () async {
+              final error = await auth.resetPassword(email.text);
+              if (!dialogContext.mounted) return;
+              Navigator.pop(dialogContext);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(error ?? 'Password reset email sent.')),
+              );
+            },
+            child: const Text('Send email'),
+          ),
+        ],
+      ),
+    );
+    email.dispose();
+  }
+
   Widget _buildTextField({
     required String label,
     required String hint,
@@ -328,14 +361,8 @@ class _LoginScreenState extends State<LoginScreen> {
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
-        labelStyle: GoogleFonts.sora(
-          color: Colors.grey.shade400,
-          fontSize: 14,
-        ),
-        hintStyle: GoogleFonts.sora(
-          color: Colors.grey.shade300,
-          fontSize: 14,
-        ),
+        labelStyle: GoogleFonts.sora(color: Colors.grey.shade400, fontSize: 14),
+        hintStyle: GoogleFonts.sora(color: Colors.grey.shade300, fontSize: 14),
         prefixIcon: prefixIcon != null
             ? Icon(prefixIcon, color: AppTheme.primaryDark, size: 22)
             : null,

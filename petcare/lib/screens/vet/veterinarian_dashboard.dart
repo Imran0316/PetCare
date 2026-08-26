@@ -7,6 +7,7 @@ import '../../services/firestore_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/shared_widgets.dart';
 import 'complete_visit_screen.dart';
+import '../owner/notification_screen.dart';
 
 class VeterinarianDashboard extends StatefulWidget {
   const VeterinarianDashboard({super.key});
@@ -51,6 +52,13 @@ class _VeterinarianDashboardState extends State<VeterinarianDashboard> {
           ],
         ),
         actions: [
+          IconButton(
+            tooltip: 'Notifications',
+            icon: const Icon(Icons.notifications_none),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const NotificationScreen()),
+            ),
+          ),
           IconButton(
             tooltip: 'Sign out',
             icon: const Icon(Icons.logout_rounded),

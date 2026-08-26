@@ -8,6 +8,7 @@ import '../../models/pawfectcare_models.dart';
 import '../../widgets/shared_widgets.dart';
 import '../../theme/app_theme.dart';
 import 'add_service_screen.dart';
+import '../owner/notification_screen.dart';
 
 class StoreDashboard extends StatefulWidget {
   const StoreDashboard({super.key});
@@ -41,6 +42,13 @@ class _StoreDashboardState extends State<StoreDashboard> {
         ),
         actions: [
           IconButton(
+            icon: const Icon(Icons.notifications_none),
+            tooltip: 'Notifications',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const NotificationScreen()),
+            ),
+          ),
+          IconButton(
             icon: const Icon(Icons.logout),
             tooltip: 'Sign Out',
             onPressed: () => context.read<AuthService>().signOut(),
@@ -52,18 +60,9 @@ class _StoreDashboardState extends State<StoreDashboard> {
         currentIndex: _currentTab,
         onTap: (i) => setState(() => _currentTab = i),
         items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.store),
-            label: 'Services',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.analytics),
-            label: 'Stats',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.person),
-            label: 'Profile',
-          ),
+          BottomNavigationBarItem(icon: Icon(Icons.store), label: 'Services'),
+          BottomNavigationBarItem(icon: Icon(Icons.analytics), label: 'Stats'),
+          BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Profile'),
         ],
       ),
     );
@@ -94,11 +93,12 @@ class _ServicesTab extends StatelessWidget {
           return EmptyState(
             icon: Icons.store,
             title: 'No Services Yet',
-            subtitle: 'Add grooming, boarding, or supply services for pet owners',
+            subtitle:
+                'Add grooming, boarding, or supply services for pet owners',
             actionText: 'Add Service',
-            onAction: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const AddServiceScreen()),
-            ),
+            onAction: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const AddServiceScreen())),
           );
         }
 
@@ -290,28 +290,27 @@ class _StatsTab extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               ..._categoryBreakdown(services).entries.map(
-                    (entry) => Card(
-                      child: ListTile(
-                        leading: CircleAvatar(
-                          backgroundColor:
-                              AppTheme.primaryDark.withValues(alpha: 0.1),
-                          child: Text(
-                            '${entry.value}',
-                            style: GoogleFonts.poppins(
-                              fontWeight: FontWeight.bold,
-                              color: AppTheme.primaryDark,
-                            ),
-                          ),
-                        ),
-                        title: Text(
-                          entry.key,
-                          style: GoogleFonts.poppins(
-                            fontWeight: FontWeight.w500,
-                          ),
+                (entry) => Card(
+                  child: ListTile(
+                    leading: CircleAvatar(
+                      backgroundColor: AppTheme.primaryDark.withValues(
+                        alpha: 0.1,
+                      ),
+                      child: Text(
+                        '${entry.value}',
+                        style: GoogleFonts.poppins(
+                          fontWeight: FontWeight.bold,
+                          color: AppTheme.primaryDark,
                         ),
                       ),
                     ),
+                    title: Text(
+                      entry.key,
+                      style: GoogleFonts.poppins(fontWeight: FontWeight.w500),
+                    ),
                   ),
+                ),
+              ),
             ],
           ],
         );
@@ -364,8 +363,8 @@ class _ProfileTab extends StatelessWidget {
             Text(
               auth.currentUser?.email ?? '',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).textTheme.bodySmall?.color,
-                  ),
+                color: Theme.of(context).textTheme.bodySmall?.color,
+              ),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 4),
@@ -386,9 +385,21 @@ class _ProfileTab extends StatelessWidget {
             ),
             const SizedBox(height: 32),
 
-            _profileTile(Icons.person_outline, 'Store Name', profile?['name'] ?? '-'),
-            _profileTile(Icons.email_outlined, 'Email', profile?['email'] ?? '-'),
-            _profileTile(Icons.phone_outlined, 'Phone', profile?['phone'] ?? '-'),
+            _profileTile(
+              Icons.person_outline,
+              'Store Name',
+              profile?['name'] ?? '-',
+            ),
+            _profileTile(
+              Icons.email_outlined,
+              'Email',
+              profile?['email'] ?? '-',
+            ),
+            _profileTile(
+              Icons.phone_outlined,
+              'Phone',
+              profile?['phone'] ?? '-',
+            ),
 
             const SizedBox(height: 32),
 

@@ -8,6 +8,7 @@ import '../../widgets/shared_widgets.dart';
 import '../../theme/app_theme.dart';
 import 'add_listing_screen.dart';
 import 'adoption_requests_screen.dart';
+import '../owner/notification_screen.dart';
 
 class ShelterDashboard extends StatefulWidget {
   const ShelterDashboard({super.key});
@@ -44,6 +45,13 @@ class _ShelterDashboardState extends State<ShelterDashboard> {
           ],
         ),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.notifications_none),
+            tooltip: 'Notifications',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const NotificationScreen()),
+            ),
+          ),
           IconButton(
             icon: const Icon(Icons.logout),
             tooltip: 'Sign Out',

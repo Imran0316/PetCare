@@ -9,7 +9,12 @@ import '../../theme/app_theme.dart';
 import 'add_pet_screen.dart';
 import 'book_appointment_screen.dart';
 import 'adoption_gallery_screen.dart';
-import 'feature_placeholder_screen.dart';
+import 'blog_screen.dart';
+import 'edit_profile_screen.dart';
+import 'feedback_screen.dart';
+import 'health_screen.dart';
+import 'notification_screen.dart';
+import 'store_screen.dart';
 
 class OwnerDashboard extends StatefulWidget {
   const OwnerDashboard({super.key});
@@ -44,6 +49,13 @@ class _OwnerDashboardState extends State<OwnerDashboard> {
           ],
         ),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.notifications_none),
+            tooltip: 'Notifications',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const NotificationScreen()),
+            ),
+          ),
           IconButton(
             icon: const Icon(Icons.logout),
             tooltip: 'Sign Out',
@@ -161,11 +173,7 @@ class _HomeTab extends StatelessWidget {
                         label: 'Pet store',
                         onTap: () => Navigator.of(context).push(
                           MaterialPageRoute(
-                            builder: (_) => const FeaturePlaceholderScreen(
-                              title: 'Pet Store',
-                              icon: Icons.storefront_outlined,
-                              message: 'Pet store browsing is coming soon.',
-                            ),
+                            builder: (_) => const StoreScreen(),
                           ),
                         ),
                       ),
@@ -176,15 +184,9 @@ class _HomeTab extends StatelessWidget {
                 _QuickAction(
                   icon: Icons.article_outlined,
                   label: 'Pet care blog',
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const FeaturePlaceholderScreen(
-                        title: 'Pet Care Blog',
-                        icon: Icons.article_outlined,
-                        message: 'Pet care articles are coming soon.',
-                      ),
-                    ),
-                  ),
+                  onTap: () => Navigator.of(
+                    context,
+                  ).push(MaterialPageRoute(builder: (_) => const BlogScreen())),
                 ),
                 const SizedBox(height: 28),
                 Text(
@@ -683,50 +685,7 @@ class _HealthTab extends StatelessWidget {
   const _HealthTab();
 
   @override
-  Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.fromLTRB(24, 28, 24, 32),
-    children: [
-      Text(
-        'Health tracking',
-        style: AppTheme.sora(fontSize: 24, fontWeight: FontWeight.w700),
-      ),
-      const SizedBox(height: 8),
-      Text(
-        'Keep an eye on your pets\' wellness in one place.',
-        style: AppTheme.sora(fontSize: 13, color: AppTheme.textLight),
-      ),
-      const SizedBox(height: 28),
-      Container(
-        padding: const EdgeInsets.all(24),
-        decoration: BoxDecoration(
-          color: AppTheme.white,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: Colors.grey.shade100),
-        ),
-        child: Column(
-          children: [
-            const Icon(
-              Icons.favorite_outline,
-              color: AppTheme.primaryDark,
-              size: 48,
-            ),
-            const SizedBox(height: 14),
-            Text(
-              'Health tracking is coming soon',
-              textAlign: TextAlign.center,
-              style: AppTheme.sora(fontSize: 16, fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Vaccinations, weight, and wellness milestones will appear here.',
-              textAlign: TextAlign.center,
-              style: AppTheme.sora(fontSize: 12, color: AppTheme.textLight),
-            ),
-          ],
-        ),
-      ),
-    ],
-  );
+  Widget build(BuildContext context) => const HealthScreen();
 }
 
 // ═════════════════════════════════════════════════════════════════════
@@ -794,6 +753,26 @@ class _ProfileTab extends StatelessWidget {
               Icons.phone_outlined,
               'Phone',
               profile?['phone'] ?? '-',
+            ),
+
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              onPressed: profile == null
+                  ? null
+                  : () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => EditProfileScreen(profile: profile),
+                      ),
+                    ),
+              icon: const Icon(Icons.edit_outlined),
+              label: const Text('Edit profile'),
+            ),
+            OutlinedButton.icon(
+              onPressed: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const FeedbackScreen())),
+              icon: const Icon(Icons.feedback_outlined),
+              label: const Text('Send feedback'),
             ),
 
             const SizedBox(height: 32),
