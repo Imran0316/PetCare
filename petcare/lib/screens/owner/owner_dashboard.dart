@@ -7,6 +7,9 @@ import '../../models/pawfectcare_models.dart';
 import '../../widgets/shared_widgets.dart';
 import '../../theme/app_theme.dart';
 import 'add_pet_screen.dart';
+import 'book_appointment_screen.dart';
+import 'adoption_gallery_screen.dart';
+import 'feature_placeholder_screen.dart';
 
 class OwnerDashboard extends StatefulWidget {
   const OwnerDashboard({super.key});
@@ -24,6 +27,7 @@ class _OwnerDashboardState extends State<OwnerDashboard> {
       const _HomeTab(),
       const _MyPetsTab(),
       const _AppointmentsTab(),
+      const _HealthTab(),
       const _ProfileTab(),
     ];
 
@@ -66,6 +70,11 @@ class _OwnerDashboardState extends State<OwnerDashboard> {
             icon: Icon(Icons.event_outlined),
             selectedIcon: Icon(Icons.event),
             label: 'Visits',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.favorite_outline),
+            selectedIcon: Icon(Icons.favorite),
+            label: 'Health',
           ),
           NavigationDestination(
             icon: Icon(Icons.person_outline),
@@ -131,6 +140,52 @@ class _HomeTab extends StatelessWidget {
                     ),
                   ],
                 ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _QuickAction(
+                        icon: Icons.favorite_outline,
+                        label: 'Adopt a pet',
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const AdoptionGalleryScreen(),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _QuickAction(
+                        icon: Icons.storefront_outlined,
+                        label: 'Pet store',
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const FeaturePlaceholderScreen(
+                              title: 'Pet Store',
+                              icon: Icons.storefront_outlined,
+                              message: 'Pet store browsing is coming soon.',
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                _QuickAction(
+                  icon: Icons.article_outlined,
+                  label: 'Pet care blog',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const FeaturePlaceholderScreen(
+                        title: 'Pet Care Blog',
+                        icon: Icons.article_outlined,
+                        message: 'Pet care articles are coming soon.',
+                      ),
+                    ),
+                  ),
+                ),
                 const SizedBox(height: 28),
                 Text(
                   'Quick actions',
@@ -154,7 +209,7 @@ class _HomeTab extends StatelessWidget {
                       child: _QuickAction(
                         icon: Icons.calendar_month_outlined,
                         label: 'Book a visit',
-                        onTap: () => _showComingSoon(context),
+                        onTap: () => _openBooking(context),
                       ),
                     ),
                   ],
@@ -196,10 +251,9 @@ class _HomeTab extends StatelessWidget {
     context,
   ).push(MaterialPageRoute(builder: (_) => const AddPetScreen()));
 
-  void _showComingSoon(BuildContext context) =>
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Booking visits is coming soon.')),
-      );
+  void _openBooking(BuildContext context) => Navigator.of(
+    context,
+  ).push(MaterialPageRoute(builder: (_) => const BookAppointmentScreen()));
 }
 
 class _WelcomeBanner extends StatelessWidget {
@@ -554,7 +608,9 @@ class _AppointmentsTab extends StatelessWidget {
             title: 'No Appointments',
             subtitle: 'Book a vet appointment for your pet',
             actionText: 'Coming Soon',
-            onAction: null,
+            onAction: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const BookAppointmentScreen()),
+            ),
           );
         }
 
@@ -621,6 +677,56 @@ class _AppointmentsTab extends StatelessWidget {
         return Colors.grey;
     }
   }
+}
+
+class _HealthTab extends StatelessWidget {
+  const _HealthTab();
+
+  @override
+  Widget build(BuildContext context) => ListView(
+    padding: const EdgeInsets.fromLTRB(24, 28, 24, 32),
+    children: [
+      Text(
+        'Health tracking',
+        style: AppTheme.sora(fontSize: 24, fontWeight: FontWeight.w700),
+      ),
+      const SizedBox(height: 8),
+      Text(
+        'Keep an eye on your pets\' wellness in one place.',
+        style: AppTheme.sora(fontSize: 13, color: AppTheme.textLight),
+      ),
+      const SizedBox(height: 28),
+      Container(
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: AppTheme.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: Colors.grey.shade100),
+        ),
+        child: Column(
+          children: [
+            const Icon(
+              Icons.favorite_outline,
+              color: AppTheme.primaryDark,
+              size: 48,
+            ),
+            const SizedBox(height: 14),
+            Text(
+              'Health tracking is coming soon',
+              textAlign: TextAlign.center,
+              style: AppTheme.sora(fontSize: 16, fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Vaccinations, weight, and wellness milestones will appear here.',
+              textAlign: TextAlign.center,
+              style: AppTheme.sora(fontSize: 12, color: AppTheme.textLight),
+            ),
+          ],
+        ),
+      ),
+    ],
+  );
 }
 
 // ═════════════════════════════════════════════════════════════════════

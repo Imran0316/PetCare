@@ -6,6 +6,7 @@ import '../../services/auth_service.dart';
 import '../../services/firestore_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/shared_widgets.dart';
+import 'complete_visit_screen.dart';
 
 class VeterinarianDashboard extends StatefulWidget {
   const VeterinarianDashboard({super.key});
@@ -289,7 +290,9 @@ class _AppointmentCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final statusColor = appointment.status.toLowerCase() == 'confirmed'
+    final statusColor =
+        appointment.status.toLowerCase() == 'confirmed' ||
+            appointment.status.toLowerCase() == 'completed'
         ? AppTheme.primaryDark
         : const Color(0xFFC07800);
     return Card(
@@ -330,14 +333,29 @@ class _AppointmentCard extends StatelessWidget {
                 ],
               ),
             ),
-            Text(
-              appointment.status,
-              style: AppTheme.sora(
-                fontSize: 11,
-                color: statusColor,
-                fontWeight: FontWeight.w600,
+            if (appointment.status.toLowerCase() == 'completed')
+              const Icon(
+                Icons.check_circle,
+                color: AppTheme.primaryDark,
+                size: 20,
+              )
+            else
+              TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) =>
+                        CompleteVisitScreen(appointment: appointment),
+                  ),
+                ),
+                child: Text(
+                  'Complete',
+                  style: AppTheme.sora(
+                    fontSize: 11,
+                    color: statusColor,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
-            ),
           ],
         ),
       ),

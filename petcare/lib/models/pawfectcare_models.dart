@@ -42,6 +42,7 @@ class Pet {
     required this.species,
     required this.breed,
     required this.age,
+    required this.gender,
     required this.photoUrl,
   });
 
@@ -51,6 +52,7 @@ class Pet {
   final String species;
   final String breed;
   final int age;
+  final String gender;
   final String photoUrl;
 
   factory Pet.fromMap(Map<String, dynamic> map) {
@@ -61,6 +63,7 @@ class Pet {
       species: map['species'] as String,
       breed: map['breed'] as String? ?? '',
       age: (map['age'] as num?)?.toInt() ?? 0,
+      gender: map['gender'] as String? ?? '',
       photoUrl: map['photoUrl'] as String? ?? '',
     );
   }
@@ -73,6 +76,7 @@ class Pet {
       'species': species,
       'breed': breed,
       'age': age,
+      'gender': gender,
       'photoUrl': photoUrl,
     };
   }
@@ -196,6 +200,44 @@ class ShelterListing {
       'isAdopted': isAdopted,
     };
   }
+}
+
+class AdoptionRequest {
+  const AdoptionRequest({
+    required this.requestId,
+    required this.listingId,
+    required this.shelterId,
+    required this.ownerId,
+    required this.status,
+    required this.createdAt,
+  });
+
+  final String requestId;
+  final String listingId;
+  final String shelterId;
+  final String ownerId;
+  final String status;
+  final DateTime createdAt;
+
+  factory AdoptionRequest.fromMap(Map<String, dynamic> map) {
+    return AdoptionRequest(
+      requestId: map['requestId'] as String,
+      listingId: map['listingId'] as String,
+      shelterId: map['shelterId'] as String,
+      ownerId: map['ownerId'] as String,
+      status: map['status'] as String? ?? 'pending',
+      createdAt: _dateTimeFromMap(map['createdAt']),
+    );
+  }
+
+  Map<String, dynamic> toMap() => {
+    'requestId': requestId,
+    'listingId': listingId,
+    'shelterId': shelterId,
+    'ownerId': ownerId,
+    'status': status,
+    'createdAt': createdAt,
+  };
 }
 
 class StoreService {

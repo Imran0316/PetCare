@@ -30,6 +30,9 @@ class FirestoreService {
   CollectionReference<Map<String, dynamic>> get _storeServices =>
       _firestore.collection('storeServices');
 
+  CollectionReference<Map<String, dynamic>> get _adoptionRequests =>
+      _firestore.collection('adoptionRequests');
+
   // ── Users ──────────────────────────────────────────────────────────
   Future<void> saveUser(User user) => _users.doc(user.uid).set(user.toMap());
 
@@ -47,6 +50,7 @@ class FirestoreService {
       species: pet.species,
       breed: pet.breed,
       age: pet.age,
+      gender: pet.gender,
       photoUrl: pet.photoUrl,
     );
     await _pets.doc(id).set(newPet.toMap());
@@ -108,6 +112,24 @@ class FirestoreService {
           (snapshot) => snapshot.docs
               .map((doc) => Appointment.fromMap(doc.data()))
               .toList(),
+        );
+  }
+
+  Stream<List<User>> watchVeterinarians() {
+    return _users
+        .where('role', isEqualTo: 'veterinarian')
+        .snapshots()
+        .map(
+          (snapshot) => snapshot.docs.map((doc) {
+            final data = doc.data();
+            return User(
+              uid: data['uid'] as String? ?? doc.id,
+              name: data['name'] as String? ?? 'Veterinarian',
+              email: data['email'] as String? ?? '',
+              role: data['role'] as String? ?? 'veterinarian',
+              phone: data['phone'] as String? ?? '',
+            );
+          }).toList(),
         );
   }
 
@@ -192,6 +214,45 @@ class FirestoreService {
               .toList(),
         );
   }
+
+  Future<String> saveAdoptionRequest(AdoptionRequest request) async {
+    final id = request.requestId.isEmpty ? _uuid.v4() : request.requestId;
+    final saved = AdoptionRequest(
+      requestId: id,
+      listingId: request.listingId,
+      shelterId: request.shelterId,
+      ownerId: request.ownerId,
+      status: request.status,
+      createdAt: request.createdAt,
+    );
+    await _adoptionRequests.doc(id).set(saved.toMap());
+    return id;
+  }
+
+  Future<void> updateAdoptionRequest(AdoptionRequest request) =>
+      _adoptionRequests
+          .doc(request.requestId)
+          .set(request.toMap(), SetOptions(merge: true));
+
+  Stream<List<AdoptionRequest>> watchRequestsForShelter(String shelterId) =>
+      _adoptionRequests
+          .where('shelterId', isEqualTo: shelterId)
+          .snapshots()
+          .map(
+            (snapshot) => snapshot.docs
+                .map((doc) => AdoptionRequest.fromMap(doc.data()))
+                .toList(),
+          );
+
+  Stream<List<AdoptionRequest>> watchRequestsForOwner(String ownerId) =>
+      _adoptionRequests
+          .where('ownerId', isEqualTo: ownerId)
+          .snapshots()
+          .map(
+            (snapshot) => snapshot.docs
+                .map((doc) => AdoptionRequest.fromMap(doc.data()))
+                .toList(),
+          );
 
   // ── Store Services (scoped to store owner) ─────────────────────────
   Future<String> saveStoreService(StoreService service) async {

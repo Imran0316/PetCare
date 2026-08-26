@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:http/http.dart' as http;
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
+import 'dart:convert';
 
 import '../../services/auth_service.dart';
 import '../../services/firestore_service.dart';
@@ -22,10 +24,14 @@ class _AddPetScreenState extends State<AddPetScreen> {
   final _nameController = TextEditingController();
   final _breedController = TextEditingController();
   final _ageController = TextEditingController();
-  final _photoUrlController = TextEditingController();
 
   String _selectedSpecies = 'Dog';
+  String? _selectedGender;
+  XFile? _selectedImage;
+  String _photoUrl = '';
   bool _isLoading = false;
+
+  static const _imgBbApiKey = '996b1da4d5d013edcdecffdabbe50744';
 
   static const List<Map<String, String>> _speciesOptions = [
     {'name': 'Dog', 'emoji': '🐶'},
@@ -46,8 +52,9 @@ class _AddPetScreenState extends State<AddPetScreen> {
       _nameController.text = pet.name;
       _breedController.text = pet.breed;
       _ageController.text = pet.age.toString();
-      _photoUrlController.text = pet.photoUrl;
+      _photoUrl = pet.photoUrl;
       _selectedSpecies = pet.species;
+      _selectedGender = pet.gender.isEmpty ? null : pet.gender;
     }
   }
 
@@ -56,29 +63,69 @@ class _AddPetScreenState extends State<AddPetScreen> {
     _nameController.dispose();
     _breedController.dispose();
     _ageController.dispose();
-    _photoUrlController.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickImage() async {
+    final image = await ImagePicker().pickImage(source: ImageSource.gallery);
+    if (image != null && mounted) setState(() => _selectedImage = image);
+  }
+
+  Future<String> _uploadImage() async {
+    if (_selectedImage == null) return _photoUrl;
+    final bytes = await _selectedImage!.readAsBytes();
+    final response = await http.post(
+      Uri.parse('https://api.imgbb.com/1/upload'),
+      body: {'key': _imgBbApiKey, 'image': base64Encode(bytes)},
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw Exception('Photo upload failed.');
+    }
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    final url =
+        (data['data'] as Map<String, dynamic>?)?['display_url'] as String?;
+    if (url == null || url.isEmpty) throw Exception('Photo URL was missing.');
+    return url;
   }
 
   Future<void> _savePet() async {
     if (!_formKey.currentState!.validate()) return;
+    if (_selectedGender == null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Please select a gender.')));
+      return;
+    }
 
     setState(() => _isLoading = true);
 
     final userId = context.read<AuthService>().currentUser?.uid ?? '';
     final firestore = FirestoreService();
 
-    final pet = Pet(
-      petId: widget.existingPet?.petId ?? '',
-      ownerId: userId,
-      name: _nameController.text.trim(),
-      species: _selectedSpecies,
-      breed: _breedController.text.trim(),
-      age: int.tryParse(_ageController.text.trim()) ?? 0,
-      photoUrl: _photoUrlController.text.trim(),
-    );
-
-    await firestore.savePet(pet);
+    try {
+      final photoUrl = await _uploadImage();
+      final pet = Pet(
+        petId: widget.existingPet?.petId ?? '',
+        ownerId: userId,
+        name: _nameController.text.trim(),
+        species: _selectedSpecies,
+        breed: _breedController.text.trim(),
+        age: int.tryParse(_ageController.text.trim()) ?? 0,
+        gender: _selectedGender!,
+        photoUrl: photoUrl,
+      );
+      await firestore.savePet(pet);
+    } catch (error) {
+      if (mounted) {
+        setState(() => _isLoading = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(error.toString().replaceFirst('Exception: ', '')),
+          ),
+        );
+      }
+      return;
+    }
 
     if (!mounted) return;
     setState(() => _isLoading = false);
@@ -101,9 +148,7 @@ class _AddPetScreenState extends State<AddPetScreen> {
     final isEditing = widget.existingPet != null;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(isEditing ? 'Edit Pet' : 'Add New Pet'),
-      ),
+      appBar: AppBar(title: Text(isEditing ? 'Edit Pet' : 'Add New Pet')),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Form(
@@ -114,65 +159,124 @@ class _AddPetScreenState extends State<AddPetScreen> {
               // Species selector
               Text(
                 'What kind of pet?',
-                style: GoogleFonts.poppins(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: AppTheme.sora(fontSize: 16, fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 12),
               Wrap(
-                spacing: 8,
-                runSpacing: 8,
+                spacing: 10,
+                runSpacing: 10,
                 children: _speciesOptions.map((species) {
                   final isSelected = _selectedSpecies == species['name'];
-                  return GestureDetector(
-                    onTap: () =>
-                        setState(() => _selectedSpecies = species['name']!),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 10,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? AppTheme.primaryDark
-                            : Theme.of(context).cardTheme.color,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
+                  return Semantics(
+                    button: true,
+                    selected: isSelected,
+                    label: species['name'],
+                    child: InkWell(
+                      onTap: () =>
+                          setState(() => _selectedSpecies = species['name']!),
+                      borderRadius: BorderRadius.circular(14),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 200),
+                        width: 104,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
                           color: isSelected
                               ? AppTheme.primaryDark
-                              : Colors.transparent,
-                          width: 2,
+                              : AppTheme.white,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: isSelected
+                                ? AppTheme.primaryDark
+                                : Colors.grey.shade300,
+                            width: 1.2,
+                          ),
+                          boxShadow: isSelected
+                              ? [
+                                  BoxShadow(
+                                    color: AppTheme.primaryDark.withValues(
+                                      alpha: 0.18,
+                                    ),
+                                    blurRadius: 8,
+                                    offset: const Offset(0, 3),
+                                  ),
+                                ]
+                              : null,
                         ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            species['emoji']!,
-                            style: const TextStyle(fontSize: 20),
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            species['name']!,
-                            style: GoogleFonts.poppins(
-                              fontWeight: FontWeight.w500,
-                              color: isSelected
-                                  ? AppTheme.white
-                                  : Theme.of(context)
-                                      .textTheme
-                                      .bodyLarge
-                                      ?.color,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              species['emoji']!,
+                              style: const TextStyle(fontSize: 18),
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 5),
+                            Flexible(
+                              child: Text(
+                                species['name']!,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTheme.sora(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: isSelected
+                                      ? AppTheme.white
+                                      : AppTheme.textDark,
+                                ),
+                              ),
+                            ),
+                            if (isSelected) ...[
+                              const SizedBox(width: 3),
+                              const Icon(
+                                Icons.check,
+                                color: AppTheme.white,
+                                size: 14,
+                              ),
+                            ],
+                          ],
+                        ),
                       ),
                     ),
                   );
                 }).toList(),
               ),
               const SizedBox(height: 24),
+
+              Text(
+                'Gender',
+                style: AppTheme.sora(fontSize: 16, fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 10,
+                children: ['Male', 'Female'].map((gender) {
+                  final isSelected = _selectedGender == gender;
+                  return ChoiceChip(
+                    label: Text(
+                      gender,
+                      style: AppTheme.sora(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: isSelected
+                            ? AppTheme.white
+                            : const Color.fromARGB(255, 254, 254, 254),
+                      ),
+                    ),
+                    selected: isSelected,
+                    onSelected: (_) => setState(() => _selectedGender = gender),
+                    selectedColor: AppTheme.primaryDark,
+                    backgroundColor: Theme.of(context).cardTheme.color,
+                    checkmarkColor: AppTheme.white,
+                    side: BorderSide(
+                      color: isSelected
+                          ? AppTheme.primaryDark
+                          : Colors.grey.shade200,
+                    ),
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 16),
 
               // Name
               PetCareTextField(
@@ -223,14 +327,38 @@ class _AddPetScreenState extends State<AddPetScreen> {
               ),
               const SizedBox(height: 16),
 
-              // Photo URL (optional)
-              PetCareTextField(
-                label: 'Photo URL (optional)',
-                hint: 'https://example.com/photo.jpg',
-                controller: _photoUrlController,
-                keyboardType: TextInputType.url,
-                prefixIcon: Icons.photo_outlined,
+              OutlinedButton.icon(
+                onPressed: _isLoading ? null : _pickImage,
+                icon: const Icon(Icons.photo_library_outlined),
+                label: Text(
+                  _selectedImage == null ? 'Upload Photo' : 'Photo Selected',
+                ),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
+                  side: BorderSide(
+                    color: _selectedImage == null
+                        ? AppTheme.primaryDark
+                        : AppTheme.primaryDark.withValues(alpha: 0.45),
+                  ),
+                  foregroundColor: AppTheme.primaryDark,
+                  backgroundColor: AppTheme.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  textStyle: AppTheme.sora(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
+              if (_selectedImage != null) ...[
+                const SizedBox(height: 10),
+                Text(
+                  _selectedImage!.name,
+                  style: AppTheme.sora(fontSize: 12, color: AppTheme.textLight),
+                  textAlign: TextAlign.center,
+                ),
+              ],
               const SizedBox(height: 32),
 
               // Save button

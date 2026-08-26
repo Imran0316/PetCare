@@ -7,6 +7,7 @@ import '../../models/pawfectcare_models.dart';
 import '../../widgets/shared_widgets.dart';
 import '../../theme/app_theme.dart';
 import 'add_listing_screen.dart';
+import 'adoption_requests_screen.dart';
 
 class ShelterDashboard extends StatefulWidget {
   const ShelterDashboard({super.key});
@@ -24,6 +25,9 @@ class _ShelterDashboardState extends State<ShelterDashboard> {
       const _OverviewTab(),
       const _MyListingsTab(),
       const _AvailableTab(),
+      _RequestsTab(
+        shelterId: context.read<AuthService>().currentUser?.uid ?? '',
+      ),
       const _ProfileTab(),
     ];
 
@@ -68,6 +72,11 @@ class _ShelterDashboardState extends State<ShelterDashboard> {
             label: 'Available',
           ),
           NavigationDestination(
+            icon: Icon(Icons.inbox_outlined),
+            selectedIcon: Icon(Icons.inbox),
+            label: 'Requests',
+          ),
+          NavigationDestination(
             icon: Icon(Icons.person_outline),
             selectedIcon: Icon(Icons.person),
             label: 'Profile',
@@ -76,6 +85,15 @@ class _ShelterDashboardState extends State<ShelterDashboard> {
       ),
     );
   }
+}
+
+class _RequestsTab extends StatelessWidget {
+  const _RequestsTab({required this.shelterId});
+  final String shelterId;
+
+  @override
+  Widget build(BuildContext context) =>
+      AdoptionRequestsScreen(shelterId: shelterId);
 }
 
 class _OverviewTab extends StatelessWidget {

@@ -25,11 +25,7 @@ class PawfectLogo extends StatelessWidget {
           ),
         ],
       ),
-      child: Icon(
-        Icons.pets,
-        size: size * 0.5,
-        color: AppTheme.white,
-      ),
+      child: Icon(Icons.pets, size: size * 0.5, color: AppTheme.white),
     );
   }
 }
@@ -168,7 +164,7 @@ class PetCareTextField extends StatelessWidget {
       keyboardType: keyboardType,
       validator: validator,
       maxLines: maxLines,
-      style: GoogleFonts.sora(fontSize: 15),
+      style: GoogleFonts.sora(fontSize: 15, color: Colors.black87),
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
@@ -201,11 +197,7 @@ class PetCareTextField extends StatelessWidget {
 
 // ── Pet Avatar / Emoji Widget ───────────────────────────────────────
 class PetAvatar extends StatelessWidget {
-  const PetAvatar({
-    super.key,
-    required this.species,
-    this.radius = 28,
-  });
+  const PetAvatar({super.key, required this.species, this.radius = 28});
 
   final String species;
   final double radius;
@@ -326,11 +318,7 @@ class EmptyState extends StatelessWidget {
                 color: AppTheme.primaryLight.withValues(alpha: 0.15),
                 shape: BoxShape.circle,
               ),
-              child: Icon(
-                icon,
-                size: 56,
-                color: AppTheme.primaryDark,
-              ),
+              child: Icon(icon, size: 56, color: AppTheme.primaryDark),
             ),
             const SizedBox(height: 20),
             Text(
@@ -344,19 +332,12 @@ class EmptyState extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               subtitle,
-              style: GoogleFonts.sora(
-                fontSize: 14,
-                color: AppTheme.textLight,
-              ),
+              style: GoogleFonts.sora(fontSize: 14, color: AppTheme.textLight),
               textAlign: TextAlign.center,
             ),
             if (actionText != null && onAction != null) ...[
               const SizedBox(height: 24),
-              PrimaryButton(
-                text: actionText!,
-                onPressed: onAction,
-                width: 200,
-              ),
+              PrimaryButton(text: actionText!, onPressed: onAction, width: 200),
             ],
           ],
         ),
@@ -387,10 +368,7 @@ class SectionHeader extends StatelessWidget {
         children: [
           Text(
             title,
-            style: GoogleFonts.sora(
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-            ),
+            style: GoogleFonts.sora(fontSize: 18, fontWeight: FontWeight.w700),
           ),
           if (actionText != null && onAction != null)
             TextButton(
