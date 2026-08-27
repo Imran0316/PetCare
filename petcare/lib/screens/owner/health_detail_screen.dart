@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../models/pawfectcare_models.dart';
+import '../../services/firestore_service.dart';
 import '../../theme/app_theme.dart';
 import 'add_health_record_screen.dart';
 
@@ -48,9 +49,41 @@ class HealthDetailScreen extends StatelessWidget {
                   '${record.diagnosis}\n${record.treatmentNotes.isEmpty ? record.prescription : record.treatmentNotes}',
                 ),
                 isThreeLine: true,
-                trailing: record.nextDueDate == null
-                    ? null
-                    : const Icon(Icons.notifications_active_outlined),
+                trailing: PopupMenuButton<String>(
+                  onSelected: (action) async {
+                    if (action == 'delete') {
+                      final confirmed = await showDialog<bool>(
+                        context: context,
+                        builder: (ctx) => AlertDialog(
+                          title: const Text('Delete record?'),
+                          content: const Text('This will permanently remove this health record.'),
+                          actions: [
+                            TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancel')),
+                            FilledButton(
+                              onPressed: () => Navigator.of(ctx).pop(true),
+                              style: FilledButton.styleFrom(backgroundColor: Colors.red),
+                              child: const Text('Delete'),
+                            ),
+                          ],
+                        ),
+                      );
+                      if (confirmed == true && context.mounted) {
+                        await FirestoreService().deleteMedicalRecord(record.recordId);
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Record deleted.')),
+                          );
+                        }
+                      }
+                    }
+                  },
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(
+                      value: 'delete',
+                      child: Text('Delete', style: TextStyle(color: Colors.red)),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

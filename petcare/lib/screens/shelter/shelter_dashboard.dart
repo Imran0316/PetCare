@@ -231,8 +231,8 @@ class _ShelterBanner extends StatelessWidget {
                 icon: const Icon(Icons.add, size: 17),
                 label: const Text('Add listing'),
                 style: TextButton.styleFrom(
-                  foregroundColor: AppTheme.textDark,
-                  backgroundColor: Colors.white,
+                  foregroundColor: AppTheme.darkGreenBg,
+                  backgroundColor: AppTheme.primaryLight,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 13,
                     vertical: 9,
@@ -268,9 +268,11 @@ class _MetricTile extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: AppTheme.darkGreenBg,
       borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: Colors.grey.shade100),
+      border: Border.all(
+        color: AppTheme.primaryLight.withValues(alpha: 0.15),
+      ),
     ),
     child: Row(
       children: [
@@ -281,11 +283,18 @@ class _MetricTile extends StatelessWidget {
           children: [
             Text(
               value,
-              style: AppTheme.sora(fontSize: 20, fontWeight: FontWeight.w700),
+              style: AppTheme.sora(
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+                color: AppTheme.white,
+              ),
             ),
             Text(
               label,
-              style: AppTheme.sora(fontSize: 11, color: AppTheme.textLight),
+              style: AppTheme.sora(
+                fontSize: 11,
+                color: AppTheme.primaryLight.withValues(alpha: 0.7),
+              ),
             ),
           ],
         ),
@@ -302,18 +311,27 @@ class _EmptyListingCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(18),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: AppTheme.darkGreenBg,
       borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: Colors.grey.shade100),
+      border: Border.all(
+        color: AppTheme.primaryLight.withValues(alpha: 0.15),
+      ),
     ),
     child: Row(
       children: [
-        const Icon(Icons.home_outlined, color: AppTheme.primaryDark, size: 28),
+        const Icon(
+          Icons.home_outlined,
+          color: AppTheme.primaryLight,
+          size: 28,
+        ),
         const SizedBox(width: 12),
         Expanded(
           child: Text(
             'Start by adding a pet looking for a home.',
-            style: AppTheme.sora(fontSize: 13, color: AppTheme.textLight),
+            style: AppTheme.sora(
+              fontSize: 13,
+              color: AppTheme.primaryLight.withValues(alpha: 0.7),
+            ),
           ),
         ),
         TextButton(onPressed: onAddListing, child: const Text('Add')),
@@ -418,6 +436,19 @@ class _ListingCard extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
+                  const SizedBox(height: 2),
+                  if (listing.gender.isNotEmpty || listing.age > 0)
+                    Text(
+                      [if (listing.gender.isNotEmpty) listing.gender, if (listing.age > 0) '${listing.age} yrs'].join(' · '),
+                      style: AppTheme.sora(fontSize: 12, color: AppTheme.textLight),
+                    ),
+                  if (listing.healthStatus.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      listing.healthStatus,
+                      style: AppTheme.sora(fontSize: 11, color: AppTheme.primaryDark),
+                    ),
+                  ],
                   const SizedBox(height: 4),
                   Container(
                     padding: const EdgeInsets.symmetric(
@@ -571,6 +602,22 @@ class _AvailableTab extends StatelessWidget {
                               fontWeight: FontWeight.w600,
                             ),
                           ),
+                          if (listing.gender.isNotEmpty || listing.age > 0)
+                            Text(
+                              [if (listing.gender.isNotEmpty) listing.gender, if (listing.age > 0) '${listing.age} yrs'].join(' · '),
+                              style: AppTheme.sora(
+                                fontSize: 12,
+                                color: AppTheme.textLight,
+                              ),
+                            ),
+                          if (listing.healthStatus.isNotEmpty)
+                            Text(
+                              listing.healthStatus,
+                              style: AppTheme.sora(
+                                fontSize: 12,
+                                color: AppTheme.primaryDark,
+                              ),
+                            ),
                           const SizedBox(height: 4),
                           Text(
                             'Looking for a forever home 💚',
@@ -584,21 +631,38 @@ class _AvailableTab extends StatelessWidget {
                         ],
                       ),
                     ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppTheme.primaryDark.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(20),
+                    ElevatedButton(
+                      onPressed: () {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'Adoption request for ${listing.type} sent! 💚',
+                            ),
+                            backgroundColor: AppTheme.primaryDark,
+                            behavior: SnackBarBehavior.floating,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                        );
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppTheme.primaryDark,
+                        foregroundColor: AppTheme.white,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 8,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        elevation: 0,
                       ),
                       child: Text(
                         'Adopt',
                         style: AppTheme.sora(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
-                          color: AppTheme.primaryDark,
                         ),
                       ),
                     ),

@@ -61,6 +61,25 @@ class _AdoptionCard extends StatelessWidget {
                       fontWeight: FontWeight.w700,
                     ),
                   ),
+                  if (listing.gender.isNotEmpty || listing.age > 0)
+                    Text(
+                      [if (listing.gender.isNotEmpty) listing.gender, if (listing.age > 0) '${listing.age} yrs'].join(' · '),
+                      style: AppTheme.sora(fontSize: 12, color: AppTheme.textLight),
+                    ),
+                  if (listing.healthStatus.isNotEmpty)
+                    Text(
+                      listing.healthStatus,
+                      style: AppTheme.sora(fontSize: 11, color: AppTheme.primaryDark),
+                    ),
+                  if (listing.description.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      listing.description,
+                      style: AppTheme.sora(fontSize: 11, color: AppTheme.textLight),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
                   const SizedBox(height: 5),
                   Text(
                     'Looking for a forever home',

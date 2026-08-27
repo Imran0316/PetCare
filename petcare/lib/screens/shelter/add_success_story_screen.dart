@@ -1,4 +1,8 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/pawfectcare_models.dart';
@@ -19,21 +23,60 @@ class _AddSuccessStoryScreenState extends State<AddSuccessStoryScreen> {
   final _petNameController = TextEditingController();
   final _adopterNameController = TextEditingController();
   final _storyController = TextEditingController();
-  final _photoUrlController = TextEditingController();
+
   bool _isLoading = false;
+  XFile? _selectedImage;
+
+  static const _imgBbApiKey = String.fromEnvironment(
+    'IMGBB_API_KEY',
+    defaultValue: '996b1da4d5d013edcdecffdabbe50744',
+  );
 
   @override
   void dispose() {
     _petNameController.dispose();
     _adopterNameController.dispose();
     _storyController.dispose();
-    _photoUrlController.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickImage() async {
+    final image = await ImagePicker().pickImage(source: ImageSource.gallery);
+    if (image != null && mounted) setState(() => _selectedImage = image);
+  }
+
+  Future<String> _uploadImage() async {
+    if (_selectedImage == null) return '';
+    final bytes = await _selectedImage!.readAsBytes();
+    final response = await http.post(
+      Uri.parse('https://api.imgbb.com/1/upload'),
+      body: {'key': _imgBbApiKey, 'image': base64Encode(bytes)},
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw Exception('Photo upload failed (${response.statusCode}).');
+    }
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    final url = (data['data'] as Map<String, dynamic>?)?['display_url'] as String?;
+    if (url == null || url.isEmpty) throw Exception('Photo URL was missing.');
+    return url;
   }
 
   Future<void> _saveStory() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _isLoading = true);
+
+    String photoUrl;
+    try {
+      photoUrl = await _uploadImage();
+    } catch (error) {
+      if (mounted) {
+        setState(() => _isLoading = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+        );
+      }
+      return;
+    }
 
     final userId = context.read<AuthService>().currentUser?.uid ?? '';
     final firestore = FirestoreService();
@@ -45,7 +88,7 @@ class _AddSuccessStoryScreenState extends State<AddSuccessStoryScreen> {
         petName: _petNameController.text.trim(),
         adopterName: _adopterNameController.text.trim(),
         story: _storyController.text.trim(),
-        photoUrl: _photoUrlController.text.trim(),
+        photoUrl: photoUrl,
       ),
     );
 
@@ -124,12 +167,35 @@ class _AddSuccessStoryScreenState extends State<AddSuccessStoryScreen> {
                     v == null || v.trim().isEmpty ? 'Write the story' : null,
               ),
               const SizedBox(height: 16),
-              PetCareTextField(
-                label: 'Photo URL (optional)',
-                hint: 'https://example.com/photo.jpg',
-                controller: _photoUrlController,
-                prefixIcon: Icons.photo_outlined,
+              // Photo upload
+              OutlinedButton.icon(
+                onPressed: _isLoading ? null : _pickImage,
+                icon: const Icon(Icons.photo_library_outlined),
+                label: Text(
+                  _selectedImage == null ? 'Upload Photo' : 'Photo Selected',
+                ),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
+                  side: BorderSide(
+                    color: _selectedImage == null
+                        ? AppTheme.primaryLight
+                        : AppTheme.primaryLight.withValues(alpha: 0.45),
+                  ),
+                  foregroundColor: AppTheme.primaryLight,
+                  backgroundColor: AppTheme.darkGreenBg,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
               ),
+              if (_selectedImage != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  _selectedImage!.name,
+                  style: AppTheme.sora(fontSize: 12, color: AppTheme.textLight),
+                  textAlign: TextAlign.center,
+                ),
+              ],
               const SizedBox(height: 32),
               PrimaryButton(
                 text: 'Share Story',

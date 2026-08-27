@@ -35,7 +35,10 @@ class _AddPetScreenState extends State<AddPetScreen> {
   bool _isLoading = false;
 
   // ImgBB is retained for the free Firebase plan and local web development.
-  static const _imgBbApiKey = '996b1da4d5d013edcdecffdabbe50744';
+  static const _imgBbApiKey = String.fromEnvironment(
+    'IMGBB_API_KEY',
+    defaultValue: '996b1da4d5d013edcdecffdabbe50744',
+  );
 
   static const List<Map<String, String>> _speciesOptions = [
     {'name': 'Dog', 'emoji': '🐶'},
@@ -376,11 +379,11 @@ class _AddPetScreenState extends State<AddPetScreen> {
                   minimumSize: const Size.fromHeight(52),
                   side: BorderSide(
                     color: _selectedImage == null
-                        ? AppTheme.primaryDark
-                        : AppTheme.primaryDark.withValues(alpha: 0.45),
+                        ? AppTheme.primaryLight
+                        : AppTheme.primaryLight.withValues(alpha: 0.45),
                   ),
-                  foregroundColor: AppTheme.primaryDark,
-                  backgroundColor: AppTheme.white,
+                  foregroundColor: AppTheme.primaryLight,
+                  backgroundColor: AppTheme.darkGreenBg,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
                   ),

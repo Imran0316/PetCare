@@ -26,6 +26,7 @@ class _StoreDashboardState extends State<StoreDashboard> {
   Widget build(BuildContext context) {
     final screens = [
       const _ServicesTab(),
+      const _BookingsTab(),
       const _StatsTab(),
       const _ProfileTab(),
     ];
@@ -61,8 +62,10 @@ class _StoreDashboardState extends State<StoreDashboard> {
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _currentTab,
         onTap: (i) => setState(() => _currentTab = i),
+        type: BottomNavigationBarType.fixed,
         items: const [
           BottomNavigationBarItem(icon: Icon(Icons.store), label: 'Services'),
+          BottomNavigationBarItem(icon: Icon(Icons.calendar_month), label: 'Bookings'),
           BottomNavigationBarItem(icon: Icon(Icons.analytics), label: 'Stats'),
           BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Profile'),
         ],
@@ -214,6 +217,239 @@ class _ServiceCard extends StatelessWidget {
                 color: AppTheme.primaryDark,
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ═════════════════════════════════════════════════════════════════════
+// TAB: Bookings
+// ═════════════════════════════════════════════════════════════════════
+class _BookingsTab extends StatelessWidget {
+  const _BookingsTab();
+
+  @override
+  Widget build(BuildContext context) {
+    final userId = context.read<AuthService>().currentUser?.uid ?? '';
+    final firestore = FirestoreService();
+
+    return StreamBuilder<List<ServiceBooking>>(
+      stream: firestore.watchBookingsForStore(userId),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+
+        final bookings = snapshot.data ?? [];
+
+        if (bookings.isEmpty) {
+          return const EmptyState(
+            icon: Icons.calendar_month_outlined,
+            title: 'No Bookings Yet',
+            subtitle: 'When pet owners book your services, they will appear here',
+          );
+        }
+
+        // Sort by date descending
+        bookings.sort((a, b) => b.preferredDate.compareTo(a.preferredDate));
+
+        return Column(
+          children: [
+            SectionHeader(
+              title: 'Bookings (${bookings.length})',
+            ),
+            Expanded(
+              child: ListView.builder(
+                padding: const EdgeInsets.only(bottom: 80),
+                itemCount: bookings.length,
+                itemBuilder: (context, index) {
+                  final booking = bookings[index];
+                  return _BookingCard(
+                    booking: booking,
+                    firestore: firestore,
+                  );
+                },
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _BookingCard extends StatelessWidget {
+  const _BookingCard({required this.booking, required this.firestore});
+  final ServiceBooking booking;
+  final FirestoreService firestore;
+
+  Color _statusColor(String status) {
+    switch (status.toLowerCase()) {
+      case 'confirmed':
+        return AppTheme.primaryDark;
+      case 'pending':
+        return Colors.orange;
+      case 'cancelled':
+        return Colors.red;
+      default:
+        return Colors.grey;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppTheme.primaryDark.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.pets,
+                    color: AppTheme.primaryDark,
+                    size: 24,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        booking.petName,
+                        style: GoogleFonts.poppins(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Text(
+                        booking.serviceName,
+                        style: GoogleFonts.poppins(
+                          fontSize: 13,
+                          color: AppTheme.primaryDark,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: _statusColor(booking.status).withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    booking.status.toUpperCase(),
+                    style: GoogleFonts.poppins(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: _statusColor(booking.status),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                const Icon(Icons.calendar_today, size: 16, color: AppTheme.textLight),
+                const SizedBox(width: 6),
+                Text(
+                  '${booking.preferredDate.day}/${booking.preferredDate.month}/${booking.preferredDate.year}',
+                  style: GoogleFonts.poppins(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const SizedBox(width: 16),
+                const Icon(Icons.attach_money, size: 16, color: AppTheme.textLight),
+                Text(
+                  '\$${booking.servicePrice.toStringAsFixed(2)}',
+                  style: GoogleFonts.poppins(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: AppTheme.primaryDark,
+                  ),
+                ),
+              ],
+            ),
+            if (booking.notes.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                booking.notes,
+                style: GoogleFonts.poppins(
+                  fontSize: 12,
+                  color: AppTheme.textLight,
+                ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+            if (booking.status.toLowerCase() == 'pending') ...[
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () async {
+                        await firestore.updateBookingStatus(
+                          booking.bookingId,
+                          'cancelled',
+                        );
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Booking declined.')),
+                          );
+                        }
+                      },
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(color: Colors.red),
+                        foregroundColor: Colors.red,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      child: const Text('Decline'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: () async {
+                        await firestore.updateBookingStatus(
+                          booking.bookingId,
+                          'confirmed',
+                        );
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Booking confirmed! ✅')),
+                          );
+                        }
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppTheme.primaryDark,
+                        foregroundColor: AppTheme.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      child: const Text('Confirm'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ],
         ),
       ),

@@ -23,6 +23,31 @@ class PetDetailScreen extends StatelessWidget {
               MaterialPageRoute(builder: (_) => AddPetScreen(existingPet: pet)),
             ),
           ),
+          IconButton(
+            tooltip: 'Delete pet',
+            icon: const Icon(Icons.delete_outline, color: Colors.red),
+            onPressed: () async {
+              final confirmed = await showDialog<bool>(
+                context: context,
+                builder: (ctx) => AlertDialog(
+                  title: const Text('Delete pet?'),
+                  content: Text('This will permanently remove ${pet.name} and all its health records.'),
+                  actions: [
+                    TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancel')),
+                    FilledButton(
+                      onPressed: () => Navigator.of(ctx).pop(true),
+                      style: FilledButton.styleFrom(backgroundColor: Colors.red),
+                      child: const Text('Delete'),
+                    ),
+                  ],
+                ),
+              );
+              if (confirmed == true && context.mounted) {
+                await FirestoreService().deletePet(pet.petId);
+                if (context.mounted) Navigator.of(context).pop();
+              }
+            },
+          ),
         ],
       ),
       body: ListView(

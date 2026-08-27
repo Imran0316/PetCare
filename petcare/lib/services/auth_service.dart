@@ -81,14 +81,6 @@ class AuthService extends ChangeNotifier {
         'createdAt': FieldValue.serverTimestamp(),
       });
       await MessagingService.instance.registerCurrentToken();
-
-      // Send verification email
-      try {
-        await credential.user?.sendEmailVerification();
-      } catch (_) {
-        // Verification email sending is best-effort
-      }
-
       notifyListeners();
       return null; // success
     } on fb_auth.FirebaseAuthException catch (e) {

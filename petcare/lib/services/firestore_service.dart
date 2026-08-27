@@ -50,6 +50,9 @@ class FirestoreService {
   CollectionReference<Map<String, dynamic>> get _feedback =>
       _firestore.collection('feedback');
 
+  CollectionReference<Map<String, dynamic>> get _serviceBookings =>
+      _firestore.collection('serviceBookings');
+
   CollectionReference<Map<String, dynamic>> get _wishlist =>
       _firestore.collection('wishlist');
 
@@ -301,6 +304,9 @@ class FirestoreService {
         );
   }
 
+  Future<void> deleteMedicalRecord(String recordId) =>
+      _medicalRecords.doc(recordId).delete();
+
   // ── Shelter Listings (scoped to shelter) ───────────────────────────
   Future<String> saveShelterListing(ShelterListing listing) async {
     final id = listing.listingId.isEmpty ? _uuid.v4() : listing.listingId;
@@ -508,6 +514,9 @@ class FirestoreService {
       description: service.description,
       price: service.price,
       category: service.category,
+      clickCount: service.clickCount,
+      externalUrl: service.externalUrl,
+      imageUrl: service.imageUrl,
     );
     await _storeServices.doc(id).set(newService.toMap());
     return id;
@@ -536,6 +545,71 @@ class FirestoreService {
       (snapshot) =>
           snapshot.docs.map((doc) => StoreService.fromMap(doc.data())).toList(),
     );
+  }
+
+  /// Increment the click count for a store service.
+  Future<void> trackServiceClick(String serviceId) async {
+    await _storeServices.doc(serviceId).update({
+      'clickCount': FieldValue.increment(1),
+    });
+  }
+
+  // ── Service Bookings ─────────────────────────────────────────────
+  Future<String> saveServiceBooking(ServiceBooking booking) async {
+    final id = booking.bookingId.isEmpty ? _uuid.v4() : booking.bookingId;
+    final saved = ServiceBooking(
+      bookingId: id,
+      serviceId: booking.serviceId,
+      serviceName: booking.serviceName,
+      serviceCategory: booking.serviceCategory,
+      servicePrice: booking.servicePrice,
+      storeOwnerId: booking.storeOwnerId,
+      ownerId: booking.ownerId,
+      petId: booking.petId,
+      petName: booking.petName,
+      preferredDate: booking.preferredDate,
+      notes: booking.notes,
+      status: 'pending',
+      createdAt: DateTime.now(),
+    );
+    await _serviceBookings.doc(id).set(saved.toMap());
+
+    // Notify the store owner
+    await addNotification(
+      userId: booking.storeOwnerId,
+      sourceId: booking.ownerId,
+      title: 'New service booking',
+      body: '${booking.petName} is booked for ${booking.serviceName} on '
+          '${booking.preferredDate.day}/${booking.preferredDate.month}/${booking.preferredDate.year}.',
+    );
+
+    return id;
+  }
+
+  Stream<List<ServiceBooking>> watchBookingsForStore(String storeOwnerId) {
+    return _serviceBookings
+        .where('storeOwnerId', isEqualTo: storeOwnerId)
+        .snapshots()
+        .map(
+          (snapshot) => snapshot.docs
+              .map((doc) => ServiceBooking.fromMap(doc.data()))
+              .toList(),
+        );
+  }
+
+  Stream<List<ServiceBooking>> watchBookingsForOwner(String ownerId) {
+    return _serviceBookings
+        .where('ownerId', isEqualTo: ownerId)
+        .snapshots()
+        .map(
+          (snapshot) => snapshot.docs
+              .map((doc) => ServiceBooking.fromMap(doc.data()))
+              .toList(),
+        );
+  }
+
+  Future<void> updateBookingStatus(String bookingId, String status) async {
+    await _serviceBookings.doc(bookingId).update({'status': status});
   }
 
   CollectionReference<Map<String, dynamic>> get _blogBookmarks =>

@@ -164,27 +164,42 @@ class PetCareTextField extends StatelessWidget {
       keyboardType: keyboardType,
       validator: validator,
       maxLines: maxLines,
-      style: GoogleFonts.sora(fontSize: 15, color: Colors.black87),
+      style: GoogleFonts.sora(fontSize: 15, color: AppTheme.white),
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
         prefixIcon: prefixIcon != null
-            ? Icon(prefixIcon, color: AppTheme.primaryDark)
+            ? Icon(prefixIcon, color: AppTheme.primaryLight)
             : null,
         suffixIcon: suffixIcon,
         filled: true,
-        fillColor: const Color(0xFFF7FBF7),
+        fillColor: AppTheme.darkGreenBg,
+        labelStyle: GoogleFonts.sora(
+          color: AppTheme.primaryLight.withValues(alpha: 0.8),
+          fontSize: 14,
+        ),
+        hintStyle: GoogleFonts.sora(
+          color: Colors.white.withValues(alpha: 0.4),
+          fontSize: 14,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: Colors.grey.shade200),
+          borderSide: BorderSide(
+            color: AppTheme.primaryLight.withValues(alpha: 0.25),
+          ),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: Colors.grey.shade200),
+          borderSide: BorderSide(
+            color: AppTheme.primaryLight.withValues(alpha: 0.25),
+          ),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: AppTheme.primaryDark, width: 1.5),
+          borderSide: const BorderSide(
+            color: AppTheme.primaryLight,
+            width: 1.5,
+          ),
         ),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 18,
@@ -246,41 +261,54 @@ class StatCard extends StatelessWidget {
     required this.label,
     required this.value,
     this.color,
+    this.onTap,
   });
 
   final IconData icon;
   final String label;
   final String value;
   final Color? color;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final cardColor = color ?? AppTheme.primaryDark;
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            Icon(icon, size: 32, color: cardColor),
-            const SizedBox(height: 8),
-            Text(
-              value,
-              style: GoogleFonts.sora(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-                color: cardColor,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 28, color: cardColor),
+              const SizedBox(height: 6),
+              Text(
+                value,
+                style: GoogleFonts.sora(
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                  color: cardColor,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              style: GoogleFonts.sora(
-                fontSize: 12,
-                color: Theme.of(context).textTheme.bodySmall?.color,
+              const SizedBox(height: 2),
+              Flexible(
+                child: Text(
+                  label,
+                  style: GoogleFonts.sora(
+                    fontSize: 11,
+                    color: Theme.of(context).textTheme.bodySmall?.color,
+                  ),
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
-              textAlign: TextAlign.center,
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

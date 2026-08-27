@@ -197,6 +197,10 @@ class ShelterListing {
     required this.type,
     required this.photoUrl,
     required this.isAdopted,
+    this.age = 0,
+    this.gender = '',
+    this.healthStatus = '',
+    this.description = '',
   });
 
   final String listingId;
@@ -204,6 +208,10 @@ class ShelterListing {
   final String type;
   final String photoUrl;
   final bool isAdopted;
+  final int age;
+  final String gender;
+  final String healthStatus;
+  final String description;
 
   factory ShelterListing.fromMap(Map<String, dynamic> map) {
     return ShelterListing(
@@ -212,6 +220,10 @@ class ShelterListing {
       type: map['type'] as String,
       photoUrl: map['photoUrl'] as String? ?? '',
       isAdopted: map['isAdopted'] as bool? ?? false,
+      age: (map['age'] as num?)?.toInt() ?? 0,
+      gender: map['gender'] as String? ?? '',
+      healthStatus: map['healthStatus'] as String? ?? '',
+      description: map['description'] as String? ?? '',
     );
   }
 
@@ -222,6 +234,10 @@ class ShelterListing {
       'type': type,
       'photoUrl': photoUrl,
       'isAdopted': isAdopted,
+      'age': age,
+      'gender': gender,
+      'healthStatus': healthStatus,
+      'description': description,
     };
   }
 }
@@ -264,6 +280,74 @@ class AdoptionRequest {
   };
 }
 
+class ServiceBooking {
+  const ServiceBooking({
+    required this.bookingId,
+    required this.serviceId,
+    required this.serviceName,
+    required this.serviceCategory,
+    required this.servicePrice,
+    required this.storeOwnerId,
+    required this.ownerId,
+    required this.petId,
+    required this.petName,
+    required this.preferredDate,
+    this.notes = '',
+    this.status = 'pending',
+    this.createdAt,
+  });
+
+  final String bookingId;
+  final String serviceId;
+  final String serviceName;
+  final String serviceCategory;
+  final double servicePrice;
+  final String storeOwnerId;
+  final String ownerId;
+  final String petId;
+  final String petName;
+  final DateTime preferredDate;
+  final String notes;
+  final String status;
+  final DateTime? createdAt;
+
+  factory ServiceBooking.fromMap(Map<String, dynamic> map) {
+    return ServiceBooking(
+      bookingId: map['bookingId'] as String,
+      serviceId: map['serviceId'] as String,
+      serviceName: map['serviceName'] as String,
+      serviceCategory: map['serviceCategory'] as String? ?? '',
+      servicePrice: (map['servicePrice'] as num?)?.toDouble() ?? 0.0,
+      storeOwnerId: map['storeOwnerId'] as String,
+      ownerId: map['ownerId'] as String,
+      petId: map['petId'] as String,
+      petName: map['petName'] as String? ?? '',
+      preferredDate: _dateTimeFromMap(map['preferredDate']),
+      notes: map['notes'] as String? ?? '',
+      status: map['status'] as String? ?? 'pending',
+      createdAt: _nullableDateTimeFromMap(map['createdAt']),
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'bookingId': bookingId,
+      'serviceId': serviceId,
+      'serviceName': serviceName,
+      'serviceCategory': serviceCategory,
+      'servicePrice': servicePrice,
+      'storeOwnerId': storeOwnerId,
+      'ownerId': ownerId,
+      'petId': petId,
+      'petName': petName,
+      'preferredDate': preferredDate,
+      'notes': notes,
+      'status': status,
+      'createdAt': createdAt,
+    };
+  }
+}
+
 class StoreService {
   const StoreService({
     required this.serviceId,
@@ -272,6 +356,9 @@ class StoreService {
     required this.description,
     required this.price,
     required this.category,
+    this.clickCount = 0,
+    this.externalUrl = '',
+    this.imageUrl = '',
   });
 
   final String serviceId;
@@ -280,6 +367,9 @@ class StoreService {
   final String description;
   final double price;
   final String category;
+  final int clickCount;
+  final String externalUrl;
+  final String imageUrl;
 
   factory StoreService.fromMap(Map<String, dynamic> map) {
     return StoreService(
@@ -289,6 +379,9 @@ class StoreService {
       description: map['description'] as String? ?? '',
       price: (map['price'] as num?)?.toDouble() ?? 0.0,
       category: map['category'] as String? ?? 'General',
+      clickCount: (map['clickCount'] as num?)?.toInt() ?? 0,
+      externalUrl: map['externalUrl'] as String? ?? '',
+      imageUrl: map['imageUrl'] as String? ?? '',
     );
   }
 
@@ -300,6 +393,9 @@ class StoreService {
       'description': description,
       'price': price,
       'category': category,
+      'clickCount': clickCount,
+      'externalUrl': externalUrl,
+      'imageUrl': imageUrl,
     };
   }
 }

@@ -103,18 +103,18 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: const Color(0xFFF7FBF7),
+        fillColor: darkGreenBg,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: Colors.grey.shade200),
+          borderSide: BorderSide(color: primaryLight.withValues(alpha: 0.25)),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: Colors.grey.shade200),
+          borderSide: BorderSide(color: primaryLight.withValues(alpha: 0.25)),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: primaryDark, width: 1.5),
+          borderSide: const BorderSide(color: primaryLight, width: 1.5),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
@@ -128,8 +128,8 @@ class AppTheme {
           horizontal: 18,
           vertical: 16,
         ),
-        labelStyle: sora(color: textLight, fontSize: 14),
-        hintStyle: sora(color: textLight.withValues(alpha: 0.5), fontSize: 14),
+        labelStyle: sora(color: primaryLight.withValues(alpha: 0.8), fontSize: 14),
+        hintStyle: sora(color: Colors.white.withValues(alpha: 0.4), fontSize: 14),
       ),
       floatingActionButtonTheme: const FloatingActionButtonThemeData(
         backgroundColor: primaryDark,

@@ -22,6 +22,8 @@ class _AddServiceScreenState extends State<AddServiceScreen> {
   final _nameController = TextEditingController();
   final _descriptionController = TextEditingController();
   final _priceController = TextEditingController();
+  final _externalUrlController = TextEditingController();
+  final _imageUrlController = TextEditingController();
 
   String _selectedCategory = 'Grooming';
   bool _isLoading = false;
@@ -43,6 +45,8 @@ class _AddServiceScreenState extends State<AddServiceScreen> {
       _nameController.text = s.name;
       _descriptionController.text = s.description;
       _priceController.text = s.price.toString();
+      _externalUrlController.text = s.externalUrl;
+      _imageUrlController.text = s.imageUrl;
       _selectedCategory = s.category;
     }
   }
@@ -52,6 +56,8 @@ class _AddServiceScreenState extends State<AddServiceScreen> {
     _nameController.dispose();
     _descriptionController.dispose();
     _priceController.dispose();
+    _externalUrlController.dispose();
+    _imageUrlController.dispose();
     super.dispose();
   }
 
@@ -70,6 +76,9 @@ class _AddServiceScreenState extends State<AddServiceScreen> {
       description: _descriptionController.text.trim(),
       price: double.tryParse(_priceController.text.trim()) ?? 0.0,
       category: _selectedCategory,
+      externalUrl: _externalUrlController.text.trim(),
+      clickCount: widget.existingService?.clickCount ?? 0,
+      imageUrl: _imageUrlController.text.trim(),
     );
 
     await firestore.saveStoreService(service);
@@ -195,6 +204,16 @@ class _AddServiceScreenState extends State<AddServiceScreen> {
               ),
               const SizedBox(height: 16),
 
+              // Image URL
+              PetCareTextField(
+                label: 'Image URL (optional)',
+                hint: 'https://example.com/product.jpg',
+                controller: _imageUrlController,
+                keyboardType: TextInputType.url,
+                prefixIcon: Icons.photo_outlined,
+              ),
+              const SizedBox(height: 16),
+
               // Price
               PetCareTextField(
                 label: 'Price (\$)',
@@ -211,6 +230,16 @@ class _AddServiceScreenState extends State<AddServiceScreen> {
                   }
                   return null;
                 },
+              ),
+              const SizedBox(height: 16),
+
+              // External URL
+              PetCareTextField(
+                label: 'Purchase URL (optional)',
+                hint: 'https://example.com/buy',
+                controller: _externalUrlController,
+                keyboardType: TextInputType.url,
+                prefixIcon: Icons.link,
               ),
               const SizedBox(height: 32),
 

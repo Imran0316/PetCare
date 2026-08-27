@@ -36,40 +36,74 @@ class _RequestCard extends StatelessWidget {
   const _RequestCard({required this.request});
   final AdoptionRequest request;
 
+  Future<String> _resolveListingName(String listingId) async {
+    try {
+      final firestore = FirestoreService();
+      final listings = await firestore.watchAllAvailableListings().first;
+      // Also check adopted ones
+      final allListings = await firestore
+          .watchListingsForShelter(request.shelterId)
+          .first;
+      final combined = [...listings, ...allListings];
+      final match = combined.where((l) => l.listingId == listingId).firstOrNull;
+      return match?.type ?? 'Unknown pet';
+    } catch (_) {
+      return 'Unknown pet';
+    }
+  }
+
+  Future<String> _resolveOwnerName(String ownerId) async {
+    try {
+      final firestore = FirestoreService();
+      final doc = await firestore.getUser(ownerId);
+      return doc.data()?['name'] as String? ?? 'Unknown user';
+    } catch (_) {
+      return 'Unknown user';
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final pending = request.status.toLowerCase() == 'pending';
     return Card(
-      child: ListTile(
-        leading: const CircleAvatar(
-          backgroundColor: AppTheme.softGreen,
-          child: Icon(Icons.favorite_outline, color: AppTheme.primaryDark),
-        ),
-        title: Text(
-          'Pet listing: ${request.listingId}',
-          style: AppTheme.sora(fontSize: 14, fontWeight: FontWeight.w600),
-        ),
-        subtitle: Text(
-          'Applicant: ${request.ownerId}\n${request.status}',
-          style: AppTheme.sora(fontSize: 12, color: AppTheme.textLight),
-        ),
-        isThreeLine: true,
-        trailing: pending
-            ? PopupMenuButton<String>(
-                onSelected: (status) => _update(context, status),
-                itemBuilder: (_) => const [
-                  PopupMenuItem(value: 'approved', child: Text('Approve')),
-                  PopupMenuItem(value: 'rejected', child: Text('Reject')),
-                ],
-              )
-            : Text(
-                request.status,
-                style: AppTheme.sora(
-                  fontSize: 11,
-                  color: AppTheme.primaryDark,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
+      child: FutureBuilder<List<String>>(
+        future: Future.wait([_resolveListingName(request.listingId), _resolveOwnerName(request.ownerId)]),
+        builder: (context, snapshot) {
+          final names = snapshot.data ?? ['Loading...', 'Loading...'];
+          final listingName = names[0];
+          final ownerName = names[1];
+          return ListTile(
+            leading: const CircleAvatar(
+              backgroundColor: AppTheme.softGreen,
+              child: Icon(Icons.favorite_outline, color: AppTheme.primaryDark),
+            ),
+            title: Text(
+              'Pet: $listingName',
+              style: AppTheme.sora(fontSize: 14, fontWeight: FontWeight.w600),
+            ),
+            subtitle: Text(
+              'Applicant: $ownerName\n${request.status}',
+              style: AppTheme.sora(fontSize: 12, color: AppTheme.textLight),
+            ),
+            isThreeLine: true,
+            trailing: pending
+                ? PopupMenuButton<String>(
+                    onSelected: (status) => _update(context, status),
+                    itemBuilder: (_) => const [
+                      PopupMenuItem(value: 'approved', child: Text('Approve')),
+                      PopupMenuItem(value: 'rejected', child: Text('Reject')),
+                    ],
+                  )
+                : Text(
+                    request.status,
+                    style: AppTheme.sora(
+                      fontSize: 11,
+                      color: AppTheme.primaryDark,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+          );
+        },
       ),
     );
   }
