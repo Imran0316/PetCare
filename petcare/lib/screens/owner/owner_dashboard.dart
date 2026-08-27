@@ -712,7 +712,8 @@ class _AppointmentsTab extends StatelessWidget {
                     child: ListTile(
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(
-                          builder: (_) => AppointmentDetailScreen(appointment: appt),
+                          builder: (_) =>
+                              AppointmentDetailScreen(appointment: appt),
                         ),
                       ),
                       leading: CircleAvatar(
@@ -734,54 +735,55 @@ class _AppointmentsTab extends StatelessWidget {
                         style: AppTheme.sora(fontSize: 13),
                       ),
                       isThreeLine: true,
-                trailing:
-                    appt.status.toLowerCase() == 'pending' ||
-                        appt.status.toLowerCase() == 'confirmed'
-                    ? PopupMenuButton<String>(
-                        onSelected: (status) async {
-                          if (status == 'reschedule') {
-                            await Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => RescheduleAppointmentScreen(
-                                  appointment: appt,
+                      trailing:
+                          appt.status.toLowerCase() == 'pending' ||
+                              appt.status.toLowerCase() == 'confirmed'
+                          ? PopupMenuButton<String>(
+                              onSelected: (status) async {
+                                if (status == 'reschedule') {
+                                  await Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) =>
+                                          RescheduleAppointmentScreen(
+                                            appointment: appt,
+                                          ),
+                                    ),
+                                  );
+                                  return;
+                                }
+                                try {
+                                  await firestore.updateAppointmentStatus(
+                                    appointment: appt,
+                                    status: status,
+                                    actorId: userId,
+                                  );
+                                } catch (error) {
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(content: Text(error.toString())),
+                                    );
+                                  }
+                                }
+                              },
+                              itemBuilder: (_) => const [
+                                PopupMenuItem(
+                                  value: 'reschedule',
+                                  child: Text('Reschedule appointment'),
                                 ),
+                                PopupMenuItem(
+                                  value: 'cancelled',
+                                  child: Text('Cancel appointment'),
+                                ),
+                              ],
+                            )
+                          : Text(
+                              appt.status,
+                              style: AppTheme.sora(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                                color: _statusColor(appt.status),
                               ),
-                            );
-                            return;
-                          }
-                          try {
-                            await firestore.updateAppointmentStatus(
-                              appointment: appt,
-                              status: status,
-                              actorId: userId,
-                            );
-                          } catch (error) {
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text(error.toString())),
-                              );
-                            }
-                          }
-                        },
-                        itemBuilder: (_) => const [
-                          PopupMenuItem(
-                            value: 'reschedule',
-                            child: Text('Reschedule appointment'),
-                          ),
-                          PopupMenuItem(
-                            value: 'cancelled',
-                            child: Text('Cancel appointment'),
-                          ),
-                        ],
-                      )
-                    : Text(
-                        appt.status,
-                        style: AppTheme.sora(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                          color: _statusColor(appt.status),
-                        ),
-                      ),
+                            ),
                     ),
                   );
                 },

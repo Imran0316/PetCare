@@ -33,9 +33,9 @@ class _StoreScreenState extends State<StoreScreen> {
           IconButton(
             icon: const Icon(Icons.favorite_outline),
             tooltip: 'Wishlist',
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const WishlistScreen()),
-            ),
+            onPressed: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const WishlistScreen())),
           ),
         ],
       ),
@@ -188,7 +188,10 @@ class _StoreServiceCard extends StatelessWidget {
                 const SizedBox(height: 4),
                 // Wishlist heart button
                 StreamBuilder<bool>(
-                  stream: firestore.isServiceWishlisted(userId, service.serviceId),
+                  stream: firestore.isServiceWishlisted(
+                    userId,
+                    service.serviceId,
+                  ),
                   builder: (context, snapshot) {
                     final isWishlisted = snapshot.data ?? false;
                     return IconButton(
@@ -197,7 +200,9 @@ class _StoreServiceCard extends StatelessWidget {
                         color: isWishlisted ? Colors.red : AppTheme.textLight,
                         size: 22,
                       ),
-                      tooltip: isWishlisted ? 'Remove from wishlist' : 'Add to wishlist',
+                      tooltip: isWishlisted
+                          ? 'Remove from wishlist'
+                          : 'Add to wishlist',
                       onPressed: () async {
                         if (isWishlisted) {
                           // Find and remove

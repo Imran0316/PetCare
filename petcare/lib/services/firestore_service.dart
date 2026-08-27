@@ -172,8 +172,9 @@ class FirestoreService {
     // Cancel reminders if appointment is cancelled or rejected
     if (status.toLowerCase() == 'cancelled' ||
         status.toLowerCase() == 'rejected') {
-      await NotificationService.instance
-          .cancelAppointmentReminders(appointment.appId);
+      await NotificationService.instance.cancelAppointmentReminders(
+        appointment.appId,
+      );
     }
 
     await addNotification(
@@ -272,7 +273,8 @@ class FirestoreService {
         id: id.hashCode.abs(),
         date: record.nextDueDate!.subtract(const Duration(days: 3)),
         title: '${record.recordType} reminder',
-        body: 'Your pet\'s ${record.recordType.toLowerCase()} is due on '
+        body:
+            'Your pet\'s ${record.recordType.toLowerCase()} is due on '
             '${record.nextDueDate!.day}/${record.nextDueDate!.month}/${record.nextDueDate!.year}.',
       );
       // Also schedule a day-before reminder
@@ -280,7 +282,8 @@ class FirestoreService {
         id: id.hashCode.abs() + 2,
         date: record.nextDueDate!.subtract(const Duration(days: 1)),
         title: 'Upcoming ${record.recordType}',
-        body: 'Tomorrow is the due date for your pet\'s '
+        body:
+            'Tomorrow is the due date for your pet\'s '
             '${record.recordType.toLowerCase()} follow-up.',
       );
     }
@@ -645,9 +648,8 @@ class FirestoreService {
 
   Stream<List<SuccessStory>> watchAllSuccessStories() {
     return _successStories.snapshots().map(
-      (snapshot) => snapshot.docs
-          .map((doc) => SuccessStory.fromMap(doc.data()))
-          .toList(),
+      (snapshot) =>
+          snapshot.docs.map((doc) => SuccessStory.fromMap(doc.data())).toList(),
     );
   }
 

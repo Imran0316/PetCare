@@ -174,9 +174,7 @@ class _OverviewTab extends StatelessWidget {
             const SizedBox(height: 20),
             OutlinedButton.icon(
               onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => const SuccessStoriesScreen(),
-                ),
+                MaterialPageRoute(builder: (_) => const SuccessStoriesScreen()),
               ),
               icon: const Icon(Icons.celebration_outlined),
               label: const Text('View success stories'),
@@ -451,7 +449,8 @@ class _ListingCard extends StatelessWidget {
                 if (action == 'edit') {
                   Navigator.of(context).push(
                     MaterialPageRoute(
-                      builder: (_) => AddListingScreen(existingListing: listing),
+                      builder: (_) =>
+                          AddListingScreen(existingListing: listing),
                     ),
                   );
                 } else if (action == 'delete') {
@@ -478,8 +477,9 @@ class _ListingCard extends StatelessWidget {
                     ),
                   );
                   if (confirmed == true && context.mounted) {
-                    await FirestoreService()
-                        .deleteShelterListing(listing.listingId);
+                    await FirestoreService().deleteShelterListing(
+                      listing.listingId,
+                    );
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
