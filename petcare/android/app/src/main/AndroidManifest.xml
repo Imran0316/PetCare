@@ -13,7 +13,7 @@
         android:label="PawfectCare"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
-        android:usesCleartextTraffic="true"> <!-- ImgBB API ke liye safe access -->
+        android:usesCleartextTraffic="false">
         
         <activity
             android:name=".MainActivity"

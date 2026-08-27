@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart' as fb_auth;
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import 'messaging_service.dart';
+
 /// User roles in the PawfectCare app.
 enum UserRole {
   petOwner('Pet Owner'),
@@ -57,6 +59,7 @@ class AuthService extends ChangeNotifier {
         'role': role.name,
         'createdAt': FieldValue.serverTimestamp(),
       });
+      await MessagingService.instance.registerCurrentToken();
 
       notifyListeners();
       return null; // success
@@ -74,6 +77,7 @@ class AuthService extends ChangeNotifier {
   }) async {
     try {
       await _auth.signInWithEmailAndPassword(email: email, password: password);
+      await MessagingService.instance.registerCurrentToken();
       notifyListeners();
       return null; // success
     } on fb_auth.FirebaseAuthException catch (e) {

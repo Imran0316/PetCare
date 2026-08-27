@@ -1,8 +1,6 @@
 import 'package:awesome_notifications/awesome_notifications.dart';
 import 'package:flutter/material.dart';
 
-import 'firestore_service.dart';
-
 class NotificationService {
   NotificationService._();
 
@@ -38,6 +36,22 @@ class NotificationService {
     );
   }
 
-  Stream<List<Map<String, dynamic>>> watchInbox(String userId) =>
-      FirestoreService().watchNotifications(userId);
+  Future<void> scheduleReminder({
+    required int id,
+    required DateTime date,
+    required String title,
+    required String body,
+  }) async {
+    if (date.isBefore(DateTime.now())) return;
+    await _notifications.createNotification(
+      content: NotificationContent(
+        id: id,
+        channelKey: 'pawfectcare_updates',
+        title: title,
+        body: body,
+        notificationLayout: NotificationLayout.Default,
+      ),
+      schedule: NotificationCalendar.fromDate(date: date, repeats: false),
+    );
+  }
 }

@@ -7,6 +7,7 @@ import 'theme/app_theme.dart';
 import 'services/auth_service.dart';
 import 'services/firestore_service.dart';
 import 'services/notification_service.dart';
+import 'services/messaging_service.dart';
 import 'screens/auth/welcome_screen.dart';
 import 'screens/owner/owner_dashboard.dart';
 import 'screens/store/store_dashboard.dart';
@@ -18,6 +19,7 @@ Future<void> main() async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   await FirestoreService.configureOfflinePersistence();
   await NotificationService.instance.initialize();
+  await MessagingService.instance.initialize();
   runApp(const PawfectCareApp());
 }
 

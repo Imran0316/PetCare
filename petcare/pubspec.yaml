@@ -45,6 +45,7 @@ dependencies:
   firebase_storage: ^13.5.0
   http: ^1.5.0
   awesome_notifications: ^0.12.1
+  firebase_messaging: ^16.6.0
 
 dev_dependencies:
   flutter_test:

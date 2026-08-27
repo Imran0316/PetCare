@@ -44,6 +44,8 @@ class Pet {
     required this.age,
     required this.gender,
     required this.photoUrl,
+    this.weightKg,
+    this.heightCm,
   });
 
   final String petId;
@@ -54,6 +56,8 @@ class Pet {
   final int age;
   final String gender;
   final String photoUrl;
+  final double? weightKg;
+  final double? heightCm;
 
   factory Pet.fromMap(Map<String, dynamic> map) {
     return Pet(
@@ -65,6 +69,8 @@ class Pet {
       age: (map['age'] as num?)?.toInt() ?? 0,
       gender: map['gender'] as String? ?? '',
       photoUrl: map['photoUrl'] as String? ?? '',
+      weightKg: (map['weightKg'] as num?)?.toDouble(),
+      heightCm: (map['heightCm'] as num?)?.toDouble(),
     );
   }
 
@@ -78,6 +84,8 @@ class Pet {
       'age': age,
       'gender': gender,
       'photoUrl': photoUrl,
+      'weightKg': weightKg,
+      'heightCm': heightCm,
     };
   }
 }
@@ -91,6 +99,7 @@ class Appointment {
     required this.dateTime,
     required this.reason,
     required this.status,
+    this.notes = '',
   });
 
   final String appId;
@@ -100,6 +109,7 @@ class Appointment {
   final DateTime dateTime;
   final String reason;
   final String status;
+  final String notes;
 
   factory Appointment.fromMap(Map<String, dynamic> map) {
     return Appointment(
@@ -110,6 +120,7 @@ class Appointment {
       dateTime: _dateTimeFromMap(map['dateTime']),
       reason: map['reason'] as String? ?? '',
       status: map['status'] as String? ?? 'pending',
+      notes: map['notes'] as String? ?? '',
     );
   }
 
@@ -122,6 +133,7 @@ class Appointment {
       'dateTime': dateTime,
       'reason': reason,
       'status': status,
+      'notes': notes,
     };
   }
 }
@@ -134,6 +146,9 @@ class MedicalRecord {
     required this.visitDate,
     required this.diagnosis,
     required this.prescription,
+    this.recordType = 'General',
+    this.nextDueDate,
+    this.treatmentNotes = '',
   });
 
   final String recordId;
@@ -142,6 +157,9 @@ class MedicalRecord {
   final DateTime visitDate;
   final String diagnosis;
   final String prescription;
+  final String recordType;
+  final DateTime? nextDueDate;
+  final String treatmentNotes;
 
   factory MedicalRecord.fromMap(Map<String, dynamic> map) {
     return MedicalRecord(
@@ -151,6 +169,9 @@ class MedicalRecord {
       visitDate: _dateTimeFromMap(map['visitDate']),
       diagnosis: map['diagnosis'] as String? ?? '',
       prescription: map['prescription'] as String? ?? '',
+      recordType: map['recordType'] as String? ?? 'General',
+      nextDueDate: _nullableDateTimeFromMap(map['nextDueDate']),
+      treatmentNotes: map['treatmentNotes'] as String? ?? '',
     );
   }
 
@@ -162,6 +183,9 @@ class MedicalRecord {
       'visitDate': visitDate,
       'diagnosis': diagnosis,
       'prescription': prescription,
+      'recordType': recordType,
+      'nextDueDate': nextDueDate,
+      'treatmentNotes': treatmentNotes,
     };
   }
 }
@@ -292,4 +316,14 @@ DateTime _dateTimeFromMap(Object? value) {
     }
   }
   return DateTime.now(); // fallback instead of throwing
+}
+
+DateTime? _nullableDateTimeFromMap(Object? value) {
+  if (value is DateTime) return value;
+  if (value != null) {
+    final dynamic firestoreTimestamp = value;
+    final converted = firestoreTimestamp.toDate();
+    if (converted is DateTime) return converted;
+  }
+  return null;
 }

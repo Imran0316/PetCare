@@ -8,6 +8,8 @@ import '../../theme/app_theme.dart';
 import '../../widgets/shared_widgets.dart';
 import 'complete_visit_screen.dart';
 import '../owner/notification_screen.dart';
+import '../shared/change_password_screen.dart';
+import '../shared/contact_screen.dart';
 
 class VeterinarianDashboard extends StatefulWidget {
   const VeterinarianDashboard({super.key});
@@ -348,21 +350,49 @@ class _AppointmentCard extends StatelessWidget {
                 size: 20,
               )
             else
-              TextButton(
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) =>
-                        CompleteVisitScreen(appointment: appointment),
-                  ),
-                ),
-                child: Text(
-                  'Complete',
-                  style: AppTheme.sora(
-                    fontSize: 11,
-                    color: statusColor,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+              PopupMenuButton<String>(
+                onSelected: (status) async {
+                  if (status == 'complete') {
+                    await Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            CompleteVisitScreen(appointment: appointment),
+                      ),
+                    );
+                    return;
+                  }
+                  try {
+                    await FirestoreService().updateAppointmentStatus(
+                      appointment: appointment,
+                      status: status,
+                      actorId:
+                          context.read<AuthService>().currentUser?.uid ?? '',
+                    );
+                  } catch (error) {
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(
+                        context,
+                      ).showSnackBar(SnackBar(content: Text(error.toString())));
+                    }
+                  }
+                },
+                itemBuilder: (_) => [
+                  if (appointment.status.toLowerCase() == 'pending')
+                    const PopupMenuItem(
+                      value: 'confirmed',
+                      child: Text('Confirm'),
+                    ),
+                  if (appointment.status.toLowerCase() == 'pending')
+                    const PopupMenuItem(
+                      value: 'rejected',
+                      child: Text('Reject'),
+                    ),
+                  if (appointment.status.toLowerCase() == 'confirmed')
+                    const PopupMenuItem(
+                      value: 'complete',
+                      child: Text('Complete'),
+                    ),
+                ],
               ),
           ],
         ),
@@ -458,6 +488,20 @@ class _VetProfileTab extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 24),
+            OutlinedButton.icon(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const ChangePasswordScreen()),
+              ),
+              icon: const Icon(Icons.lock_reset_outlined),
+              label: const Text('Change password'),
+            ),
+            OutlinedButton.icon(
+              onPressed: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const ContactScreen())),
+              icon: const Icon(Icons.support_agent_outlined),
+              label: const Text('Contact PawfectCare'),
+            ),
             OutlinedButton.icon(
               onPressed: auth.signOut,
               icon: const Icon(Icons.logout, color: AppTheme.errorRed),

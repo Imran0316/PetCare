@@ -75,19 +75,40 @@ class _RequestCard extends StatelessWidget {
   }
 
   Future<void> _update(BuildContext context, String status) async {
-    await FirestoreService().updateAdoptionRequest(
-      AdoptionRequest(
-        requestId: request.requestId,
-        listingId: request.listingId,
-        shelterId: request.shelterId,
-        ownerId: request.ownerId,
-        status: status,
-        createdAt: request.createdAt,
-      ),
-    );
-    if (context.mounted)
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Request $status successfully.')));
+    try {
+      if (status == 'approved') {
+        await FirestoreService().approveAdoptionRequest(request.requestId);
+      } else {
+        await FirestoreService().updateAdoptionRequest(
+          AdoptionRequest(
+            requestId: request.requestId,
+            listingId: request.listingId,
+            shelterId: request.shelterId,
+            ownerId: request.ownerId,
+            status: status,
+            createdAt: request.createdAt,
+          ),
+        );
+        await FirestoreService().addNotification(
+          userId: request.ownerId,
+          sourceId: request.shelterId,
+          title: 'Adoption request rejected',
+          body: 'The shelter has reviewed your adoption request.',
+        );
+      }
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Request $status successfully.')),
+        );
+      }
+    } catch (error) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(error.toString().replaceFirst('Bad state: ', '')),
+          ),
+        );
+      }
+    }
   }
 }

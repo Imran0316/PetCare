@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../services/auth_service.dart';
+import '../../services/firestore_service.dart';
 import '../../services/notification_service.dart';
 import '../../theme/app_theme.dart';
 
@@ -14,7 +15,7 @@ class NotificationScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Notifications')),
       body: StreamBuilder<List<Map<String, dynamic>>>(
-        stream: NotificationService.instance.watchInbox(userId),
+        stream: FirestoreService().watchNotifications(userId),
         builder: (context, snapshot) {
           final items = snapshot.data ?? const [];
           if (items.isEmpty) {

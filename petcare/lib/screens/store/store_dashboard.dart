@@ -9,6 +9,8 @@ import '../../widgets/shared_widgets.dart';
 import '../../theme/app_theme.dart';
 import 'add_service_screen.dart';
 import '../owner/notification_screen.dart';
+import '../shared/change_password_screen.dart';
+import '../shared/contact_screen.dart';
 
 class StoreDashboard extends StatefulWidget {
   const StoreDashboard({super.key});
@@ -402,6 +404,21 @@ class _ProfileTab extends StatelessWidget {
             ),
 
             const SizedBox(height: 32),
+
+            OutlinedButton.icon(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const ChangePasswordScreen()),
+              ),
+              icon: const Icon(Icons.lock_reset_outlined),
+              label: const Text('Change password'),
+            ),
+            OutlinedButton.icon(
+              onPressed: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const ContactScreen())),
+              icon: const Icon(Icons.support_agent_outlined),
+              label: const Text('Contact PawfectCare'),
+            ),
 
             OutlinedButton.icon(
               onPressed: () => auth.signOut(),

@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:uuid/uuid.dart';
 
 import '../models/pawfectcare_models.dart';
+import 'notification_service.dart';
 
 const _uuid = Uuid();
 
@@ -49,6 +50,9 @@ class FirestoreService {
   CollectionReference<Map<String, dynamic>> get _feedback =>
       _firestore.collection('feedback');
 
+  CollectionReference<Map<String, dynamic>> get _contactRequests =>
+      _firestore.collection('contactRequests');
+
   // ── Users ──────────────────────────────────────────────────────────
   Future<void> saveUser(User user) => _users.doc(user.uid).set(user.toMap());
 
@@ -68,6 +72,8 @@ class FirestoreService {
       age: pet.age,
       gender: pet.gender,
       photoUrl: pet.photoUrl,
+      weightKg: pet.weightKg,
+      heightCm: pet.heightCm,
     );
     await _pets.doc(id).set(newPet.toMap());
     return id;
@@ -99,6 +105,24 @@ class FirestoreService {
 
   // ── Appointments (scoped to owner) ─────────────────────────────────
   Future<String> saveAppointment(Appointment appointment) async {
+    if (!appointment.dateTime.isAfter(DateTime.now())) {
+      throw ArgumentError('Appointment time must be in the future.');
+    }
+    final existing = await _appointments
+        .where('vetId', isEqualTo: appointment.vetId)
+        .get();
+    final conflicting = existing.docs.any((document) {
+      final item = Appointment.fromMap(document.data());
+      return item.appId != appointment.appId &&
+          item.status.toLowerCase() != 'cancelled' &&
+          item.status.toLowerCase() != 'rejected' &&
+          item.dateTime.isAtSameMomentAs(appointment.dateTime);
+    });
+    if (conflicting) {
+      throw StateError(
+        'That veterinarian already has an appointment at this time.',
+      );
+    }
     final id = appointment.appId.isEmpty ? _uuid.v4() : appointment.appId;
     final newAppt = Appointment(
       appId: id,
@@ -108,6 +132,7 @@ class FirestoreService {
       dateTime: appointment.dateTime,
       reason: appointment.reason,
       status: appointment.status,
+      notes: appointment.notes,
     );
     await _appointments.doc(id).set(newAppt.toMap());
     return id;
@@ -116,6 +141,35 @@ class FirestoreService {
   Future<void> updateAppointment(Appointment appointment) => _appointments
       .doc(appointment.appId)
       .set(appointment.toMap(), SetOptions(merge: true));
+
+  Future<void> updateAppointmentStatus({
+    required Appointment appointment,
+    required String status,
+    required String actorId,
+  }) async {
+    final reference = _appointments.doc(appointment.appId);
+    await _firestore.runTransaction((transaction) async {
+      final snapshot = await transaction.get(reference);
+      if (!snapshot.exists) throw StateError('Appointment no longer exists.');
+      final current = Appointment.fromMap(snapshot.data()!);
+      if (current.ownerId != actorId && current.vetId != actorId) {
+        throw StateError('You cannot update this appointment.');
+      }
+      if (current.status.toLowerCase() == 'cancelled' ||
+          current.status.toLowerCase() == 'rejected') {
+        throw StateError('This appointment is already closed.');
+      }
+      transaction.update(reference, {'status': status});
+    });
+    await addNotification(
+      userId: actorId == appointment.ownerId
+          ? appointment.vetId
+          : appointment.ownerId,
+      sourceId: actorId,
+      title: 'Appointment $status',
+      body: 'The appointment status is now $status.',
+    );
+  }
 
   Future<void> deleteAppointment(String appId) =>
       _appointments.doc(appId).delete();
@@ -171,8 +225,19 @@ class FirestoreService {
       visitDate: record.visitDate,
       diagnosis: record.diagnosis,
       prescription: record.prescription,
+      recordType: record.recordType,
+      nextDueDate: record.nextDueDate,
+      treatmentNotes: record.treatmentNotes,
     );
     await _medicalRecords.doc(id).set(newRecord.toMap());
+    if (record.nextDueDate != null) {
+      await NotificationService.instance.scheduleReminder(
+        id: id.hashCode.abs(),
+        date: record.nextDueDate!.subtract(const Duration(days: 3)),
+        title: '${record.recordType} reminder',
+        body: 'A health follow-up for your pet is due soon.',
+      );
+    }
     return id;
   }
 
@@ -250,6 +315,59 @@ class FirestoreService {
           .doc(request.requestId)
           .set(request.toMap(), SetOptions(merge: true));
 
+  Future<void> approveAdoptionRequest(String requestId) async {
+    final requestReference = _adoptionRequests.doc(requestId);
+    String listingId = '';
+    String ownerId = '';
+    String shelterId = '';
+
+    await _firestore.runTransaction((transaction) async {
+      final requestSnapshot = await transaction.get(requestReference);
+      if (!requestSnapshot.exists) {
+        throw StateError('This adoption request no longer exists.');
+      }
+
+      final requestData = requestSnapshot.data()!;
+      listingId = requestData['listingId'] as String? ?? '';
+      ownerId = requestData['ownerId'] as String? ?? '';
+      shelterId = requestData['shelterId'] as String? ?? '';
+      if (listingId.isEmpty) {
+        throw StateError('This adoption request has no listing.');
+      }
+      if ((requestData['status'] as String? ?? 'pending') != 'pending') {
+        throw StateError('This adoption request has already been processed.');
+      }
+
+      final listingReference = _shelterListings.doc(listingId);
+      final listingSnapshot = await transaction.get(listingReference);
+      if (!listingSnapshot.exists || listingSnapshot.data() == null) {
+        throw StateError('The adoption listing no longer exists.');
+      }
+      if (listingSnapshot.data()!['isAdopted'] == true) {
+        throw StateError('This pet has already been adopted.');
+      }
+
+      transaction.update(requestReference, {'status': 'approved'});
+      transaction.update(listingReference, {'isAdopted': true});
+    });
+
+    final otherPending = await _adoptionRequests
+        .where('listingId', isEqualTo: listingId)
+        .where('status', isEqualTo: 'pending')
+        .get();
+    final batch = _firestore.batch();
+    for (final document in otherPending.docs) {
+      batch.update(document.reference, {'status': 'rejected'});
+    }
+    await batch.commit();
+    await addNotification(
+      userId: ownerId,
+      sourceId: shelterId,
+      title: 'Adoption request approved',
+      body: 'Your adoption request has been approved by the shelter.',
+    );
+  }
+
   Stream<List<AdoptionRequest>> watchRequestsForShelter(String shelterId) =>
       _adoptionRequests
           .where('shelterId', isEqualTo: shelterId)
@@ -302,13 +420,29 @@ class FirestoreService {
     });
   }
 
+  Future<void> submitContactRequest({
+    required String userId,
+    required String type,
+    required String message,
+  }) {
+    return _contactRequests.add({
+      'userId': userId,
+      'type': type,
+      'message': message,
+      'status': 'open',
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+  }
+
   Future<void> addNotification({
     required String userId,
     required String title,
     required String body,
+    String? sourceId,
   }) {
     return _notifications.add({
       'userId': userId,
+      if (sourceId != null) 'sourceId': sourceId,
       'title': title,
       'body': body,
       'createdAt': FieldValue.serverTimestamp(),

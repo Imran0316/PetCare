@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import 'dart:convert';
+
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
-import 'dart:convert';
 
 import '../../services/auth_service.dart';
 import '../../services/firestore_service.dart';
@@ -24,6 +25,8 @@ class _AddPetScreenState extends State<AddPetScreen> {
   final _nameController = TextEditingController();
   final _breedController = TextEditingController();
   final _ageController = TextEditingController();
+  final _weightController = TextEditingController();
+  final _heightController = TextEditingController();
 
   String _selectedSpecies = 'Dog';
   String? _selectedGender;
@@ -31,6 +34,7 @@ class _AddPetScreenState extends State<AddPetScreen> {
   String _photoUrl = '';
   bool _isLoading = false;
 
+  // ImgBB is retained for the free Firebase plan and local web development.
   static const _imgBbApiKey = '996b1da4d5d013edcdecffdabbe50744';
 
   static const List<Map<String, String>> _speciesOptions = [
@@ -52,6 +56,8 @@ class _AddPetScreenState extends State<AddPetScreen> {
       _nameController.text = pet.name;
       _breedController.text = pet.breed;
       _ageController.text = pet.age.toString();
+      _weightController.text = pet.weightKg?.toString() ?? '';
+      _heightController.text = pet.heightCm?.toString() ?? '';
       _photoUrl = pet.photoUrl;
       _selectedSpecies = pet.species;
       _selectedGender = pet.gender.isEmpty ? null : pet.gender;
@@ -63,6 +69,8 @@ class _AddPetScreenState extends State<AddPetScreen> {
     _nameController.dispose();
     _breedController.dispose();
     _ageController.dispose();
+    _weightController.dispose();
+    _heightController.dispose();
     super.dispose();
   }
 
@@ -79,7 +87,7 @@ class _AddPetScreenState extends State<AddPetScreen> {
       body: {'key': _imgBbApiKey, 'image': base64Encode(bytes)},
     );
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw Exception('Photo upload failed.');
+      throw Exception('Photo upload failed (${response.statusCode}).');
     }
     final data = jsonDecode(response.body) as Map<String, dynamic>;
     final url =
@@ -113,6 +121,8 @@ class _AddPetScreenState extends State<AddPetScreen> {
         age: int.tryParse(_ageController.text.trim()) ?? 0,
         gender: _selectedGender!,
         photoUrl: photoUrl,
+        weightKg: double.tryParse(_weightController.text.trim()),
+        heightCm: double.tryParse(_heightController.text.trim()),
       );
       await firestore.savePet(pet);
     } catch (error) {
@@ -324,6 +334,35 @@ class _AddPetScreenState extends State<AddPetScreen> {
                   }
                   return null;
                 },
+              ),
+              const SizedBox(height: 16),
+
+              Row(
+                children: [
+                  Expanded(
+                    child: PetCareTextField(
+                      label: 'Weight (kg)',
+                      hint: 'e.g., 8.5',
+                      controller: _weightController,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      prefixIcon: Icons.monitor_weight_outlined,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: PetCareTextField(
+                      label: 'Height (cm)',
+                      hint: 'e.g., 42',
+                      controller: _heightController,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      prefixIcon: Icons.height,
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 16),
 

@@ -18,6 +18,7 @@ class BookAppointmentScreen extends StatefulWidget {
 class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
   final _formKey = GlobalKey<FormState>();
   final _reasonController = TextEditingController();
+  final _notesController = TextEditingController();
   String? _selectedPetId;
   String? _selectedVetId;
   DateTime? _selectedDate;
@@ -27,6 +28,7 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
   @override
   void dispose() {
     _reasonController.dispose();
+    _notesController.dispose();
     super.dispose();
   }
 
@@ -80,12 +82,19 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
           dateTime: date,
           reason: _reasonController.text.trim(),
           status: 'pending',
+          notes: _notesController.text.trim(),
         ),
       );
       await FirestoreService().addNotification(
         userId: ownerId,
         title: 'Appointment requested',
         body: 'Your visit request has been sent to the veterinarian.',
+      );
+      await FirestoreService().addNotification(
+        userId: _selectedVetId!,
+        sourceId: ownerId,
+        title: 'New appointment request',
+        body: 'A pet owner has requested an appointment with you.',
       );
       await NotificationService.instance.show(
         title: 'Appointment requested',
@@ -234,6 +243,14 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
                     validator: (value) => value == null || value.trim().isEmpty
                         ? 'Enter a reason'
                         : null,
+                  ),
+                  const SizedBox(height: 16),
+                  PetCareTextField(
+                    label: 'Medical concerns or notes',
+                    hint: 'Optional details for the veterinarian',
+                    controller: _notesController,
+                    prefixIcon: Icons.note_alt_outlined,
+                    maxLines: 3,
                   ),
                   const SizedBox(height: 30),
                   PrimaryButton(

@@ -19,12 +19,15 @@ class _CompleteVisitScreenState extends State<CompleteVisitScreen> {
   final _formKey = GlobalKey<FormState>();
   final _diagnosisController = TextEditingController();
   final _prescriptionController = TextEditingController();
+  final _treatmentController = TextEditingController();
+  DateTime? _nextDueDate;
   bool _isLoading = false;
 
   @override
   void dispose() {
     _diagnosisController.dispose();
     _prescriptionController.dispose();
+    _treatmentController.dispose();
     super.dispose();
   }
 
@@ -42,6 +45,8 @@ class _CompleteVisitScreenState extends State<CompleteVisitScreen> {
           visitDate: widget.appointment.dateTime,
           diagnosis: _diagnosisController.text.trim(),
           prescription: _prescriptionController.text.trim(),
+          treatmentNotes: _treatmentController.text.trim(),
+          nextDueDate: _nextDueDate,
         ),
       );
       await firestore.updateAppointment(
@@ -53,7 +58,14 @@ class _CompleteVisitScreenState extends State<CompleteVisitScreen> {
           dateTime: widget.appointment.dateTime,
           reason: widget.appointment.reason,
           status: 'completed',
+          notes: widget.appointment.notes,
         ),
+      );
+      await firestore.addNotification(
+        userId: widget.appointment.ownerId,
+        sourceId: vetId,
+        title: 'Visit completed',
+        body: 'Your veterinarian has added a medical record for the visit.',
       );
     } catch (error) {
       if (mounted) {
@@ -100,6 +112,34 @@ class _CompleteVisitScreenState extends State<CompleteVisitScreen> {
             validator: (value) => value == null || value.trim().isEmpty
                 ? 'Enter a diagnosis'
                 : null,
+          ),
+          const SizedBox(height: 16),
+          PetCareTextField(
+            label: 'Treatment notes',
+            hint: 'Follow-up care, dosage, or instructions',
+            controller: _treatmentController,
+            prefixIcon: Icons.healing_outlined,
+            maxLines: 3,
+          ),
+          const SizedBox(height: 16),
+          OutlinedButton.icon(
+            onPressed: () async {
+              final selected = await showDatePicker(
+                context: context,
+                firstDate: DateTime.now(),
+                lastDate: DateTime.now().add(const Duration(days: 730)),
+                initialDate: _nextDueDate ?? DateTime.now(),
+              );
+              if (selected != null && mounted) {
+                setState(() => _nextDueDate = selected);
+              }
+            },
+            icon: const Icon(Icons.event_repeat_outlined),
+            label: Text(
+              _nextDueDate == null
+                  ? 'Add follow-up due date'
+                  : 'Due ${_nextDueDate!.day}/${_nextDueDate!.month}/${_nextDueDate!.year}',
+            ),
           ),
           const SizedBox(height: 16),
           PetCareTextField(

@@ -14,7 +14,12 @@ import 'edit_profile_screen.dart';
 import 'feedback_screen.dart';
 import 'health_screen.dart';
 import 'notification_screen.dart';
+import 'reschedule_appointment_screen.dart';
 import 'store_screen.dart';
+import 'pet_detail_screen.dart';
+import '../shared/change_password_screen.dart';
+import '../shared/contact_screen.dart';
+import 'appointment_detail_screen.dart';
 
 class OwnerDashboard extends StatefulWidget {
   const OwnerDashboard({super.key});
@@ -182,6 +187,14 @@ class _HomeTab extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 _QuickAction(
+                  icon: Icons.support_agent_outlined,
+                  label: 'Contact PawfectCare',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const ContactScreen()),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                _QuickAction(
                   icon: Icons.article_outlined,
                   label: 'Pet care blog',
                   onTap: () => Navigator.of(
@@ -228,7 +241,18 @@ class _HomeTab extends StatelessWidget {
                 if (pets.isEmpty)
                   _EmptyPetsCard(onAddPet: () => _openAddPet(context))
                 else
-                  ...pets.take(2).map((pet) => _PetCard(pet: pet)),
+                  ...pets
+                      .take(2)
+                      .map(
+                        (pet) => _PetCard(
+                          pet: pet,
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => PetDetailScreen(pet: pet),
+                            ),
+                          ),
+                        ),
+                      ),
                 const SizedBox(height: 20),
                 Text(
                   'Next visit',
@@ -518,7 +542,14 @@ class _MyPetsTab extends StatelessWidget {
                 itemCount: pets.length,
                 itemBuilder: (context, index) {
                   final pet = pets[index];
-                  return _PetCard(pet: pet);
+                  return _PetCard(
+                    pet: pet,
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => PetDetailScreen(pet: pet),
+                      ),
+                    ),
+                  );
                 },
               ),
             ),
@@ -530,55 +561,80 @@ class _MyPetsTab extends StatelessWidget {
 }
 
 class _PetCard extends StatelessWidget {
-  const _PetCard({required this.pet});
+  const _PetCard({required this.pet, required this.onTap});
   final Pet pet;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            PetAvatar(species: pet.species, radius: 30),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    pet.name,
-                    style: AppTheme.sora(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              _PetThumbnail(pet: pet),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      pet.name,
+                      style: AppTheme.sora(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${pet.species} • ${pet.breed}',
-                    style: AppTheme.sora(
-                      fontSize: 13,
-                      color: Theme.of(context).textTheme.bodySmall?.color,
+                    const SizedBox(height: 4),
+                    Text(
+                      '${pet.species} • ${pet.breed}',
+                      style: AppTheme.sora(
+                        fontSize: 13,
+                        color: Theme.of(context).textTheme.bodySmall?.color,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '${pet.age} ${pet.age == 1 ? 'year' : 'years'} old',
-                    style: AppTheme.sora(
-                      fontSize: 12,
-                      color: AppTheme.primaryDark,
-                      fontWeight: FontWeight.w500,
+                    const SizedBox(height: 2),
+                    Text(
+                      '${pet.age} ${pet.age == 1 ? 'year' : 'years'} old',
+                      style: AppTheme.sora(
+                        fontSize: 12,
+                        color: AppTheme.primaryDark,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            Icon(
-              Icons.chevron_right,
-              color: Theme.of(context).textTheme.bodySmall?.color,
-            ),
-          ],
+              Icon(
+                Icons.chevron_right,
+                color: Theme.of(context).textTheme.bodySmall?.color,
+              ),
+            ],
+          ),
         ),
+      ),
+    );
+  }
+}
+
+class _PetThumbnail extends StatelessWidget {
+  const _PetThumbnail({required this.pet});
+  final Pet pet;
+
+  @override
+  Widget build(BuildContext context) {
+    if (pet.photoUrl.isEmpty)
+      return PetAvatar(species: pet.species, radius: 30);
+    return ClipOval(
+      child: Image.network(
+        pet.photoUrl,
+        width: 60,
+        height: 60,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => PetAvatar(species: pet.species, radius: 30),
       ),
     );
   }
@@ -622,7 +678,13 @@ class _AppointmentsTab extends StatelessWidget {
           itemBuilder: (context, index) {
             final appt = appointments[index];
             return Card(
+              clipBehavior: Clip.antiAlias,
               child: ListTile(
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => AppointmentDetailScreen(appointment: appt),
+                  ),
+                ),
                 leading: CircleAvatar(
                   backgroundColor: _statusColor(
                     appt.status,
@@ -638,27 +700,58 @@ class _AppointmentsTab extends StatelessWidget {
                   style: AppTheme.sora(fontWeight: FontWeight.w600),
                 ),
                 subtitle: Text(
-                  '${appt.dateTime.day}/${appt.dateTime.month}/${appt.dateTime.year}',
+                  '${appt.dateTime.day}/${appt.dateTime.month}/${appt.dateTime.year} | ${appt.status}\nTap to view visit details',
                   style: AppTheme.sora(fontSize: 13),
                 ),
-                trailing: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: _statusColor(appt.status).withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    appt.status,
-                    style: AppTheme.sora(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      color: _statusColor(appt.status),
-                    ),
-                  ),
-                ),
+                isThreeLine: true,
+                trailing:
+                    appt.status.toLowerCase() == 'pending' ||
+                        appt.status.toLowerCase() == 'confirmed'
+                    ? PopupMenuButton<String>(
+                        onSelected: (status) async {
+                          if (status == 'reschedule') {
+                            await Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => RescheduleAppointmentScreen(
+                                  appointment: appt,
+                                ),
+                              ),
+                            );
+                            return;
+                          }
+                          try {
+                            await firestore.updateAppointmentStatus(
+                              appointment: appt,
+                              status: status,
+                              actorId: userId,
+                            );
+                          } catch (error) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text(error.toString())),
+                              );
+                            }
+                          }
+                        },
+                        itemBuilder: (_) => const [
+                          PopupMenuItem(
+                            value: 'reschedule',
+                            child: Text('Reschedule appointment'),
+                          ),
+                          PopupMenuItem(
+                            value: 'cancelled',
+                            child: Text('Cancel appointment'),
+                          ),
+                        ],
+                      )
+                    : Text(
+                        appt.status,
+                        style: AppTheme.sora(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: _statusColor(appt.status),
+                        ),
+                      ),
               ),
             );
           },
@@ -778,6 +871,13 @@ class _ProfileTab extends StatelessWidget {
             const SizedBox(height: 32),
 
             // Logout
+            OutlinedButton.icon(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const ChangePasswordScreen()),
+              ),
+              icon: const Icon(Icons.lock_reset_outlined),
+              label: const Text('Change password'),
+            ),
             OutlinedButton.icon(
               onPressed: () => auth.signOut(),
               icon: const Icon(Icons.logout, color: Colors.red),

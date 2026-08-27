@@ -1,0 +1,121 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isSelf(userId) {
+      return signedIn() && request.auth.uid == userId;
+    }
+
+    function hasRole(role) {
+      return signedIn() && request.auth.token.role == role;
+    }
+
+    function isAdmin() {
+      return signedIn() && request.auth.token.admin == true;
+    }
+
+    function isOwner(userId) {
+      return isSelf(userId) || isAdmin();
+    }
+
+    match /users/{userId} {
+      allow create: if isSelf(userId)
+        && request.resource.data.uid == userId
+        && request.resource.data.role == 'petOwner';
+      allow read: if isOwner(userId)
+        || (signedIn() && resource.data.role == 'veterinarian')
+        || hasRole('veterinarian')
+        || hasRole('petShelter');
+      allow update: if isOwner(userId)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.role == resource.data.role;
+      allow delete: if isOwner(userId);
+    }
+
+    match /pets/{petId} {
+      allow read, delete: if signedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if signedIn() && request.resource.data.ownerId == request.auth.uid;
+      allow update: if signedIn()
+        && resource.data.ownerId == request.auth.uid
+        && request.resource.data.ownerId == resource.data.ownerId;
+    }
+
+    match /appointments/{appointmentId} {
+      allow read: if signedIn()
+        && (resource.data.ownerId == request.auth.uid
+          || resource.data.vetId == request.auth.uid
+          || isAdmin());
+      allow create: if signedIn() && request.resource.data.ownerId == request.auth.uid;
+      allow update: if signedIn()
+        && (resource.data.ownerId == request.auth.uid
+          || resource.data.vetId == request.auth.uid
+          || isAdmin());
+      allow delete: if signedIn()
+        && (resource.data.ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /medicalRecords/{recordId} {
+      allow read: if signedIn()
+        && (hasRole('veterinarian')
+          || isAdmin()
+          || get(/databases/$(database)/documents/pets/$(resource.data.petId)).data.ownerId == request.auth.uid);
+      allow create: if hasRole('veterinarian')
+        || isAdmin()
+        || (signedIn()
+          && request.resource.data.vetId == ''
+          && get(/databases/$(database)/documents/pets/$(request.resource.data.petId)).data.ownerId == request.auth.uid);
+      allow update, delete: if hasRole('veterinarian') || isAdmin();
+    }
+
+    match /shelterListings/{listingId} {
+      allow read: if signedIn();
+      allow create: if hasRole('petShelter') || isAdmin();
+      allow update, delete: if (hasRole('petShelter')
+        && resource.data.shelterId == request.auth.uid)
+        || isAdmin();
+    }
+
+    match /adoptionRequests/{requestId} {
+      allow read: if signedIn()
+        && (resource.data.ownerId == request.auth.uid
+          || resource.data.shelterId == request.auth.uid
+          || isAdmin());
+      allow create: if signedIn() && request.resource.data.ownerId == request.auth.uid;
+      allow update: if signedIn()
+        && ((hasRole('petShelter') && resource.data.shelterId == request.auth.uid)
+          || (resource.data.ownerId == request.auth.uid && request.resource.data.status == resource.data.status)
+          || isAdmin());
+    }
+
+    match /storeServices/{serviceId} {
+      allow read: if signedIn();
+      allow create: if hasRole('petStore') || isAdmin();
+      allow update, delete: if (hasRole('petStore')
+        && resource.data.storeOwnerId == request.auth.uid)
+        || isAdmin();
+    }
+
+    match /notifications/{notificationId} {
+      allow read: if signedIn() && resource.data.userId == request.auth.uid;
+      allow create: if (signedIn() && request.resource.data.userId == request.auth.uid)
+        || isAdmin()
+        || (signedIn() && request.resource.data.sourceId == request.auth.uid);
+      allow update: if signedIn() && resource.data.userId == request.auth.uid;
+      allow delete: if signedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    match /feedback/{feedbackId} {
+      allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
+      allow read, update, delete: if isAdmin();
+    }
+
+    match /contactRequests/{requestId} {
+      allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
+      allow read, update, delete: if isAdmin();
+    }
+  }
+}
