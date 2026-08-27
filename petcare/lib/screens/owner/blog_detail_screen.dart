@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
 
+import '../../models/pawfectcare_models.dart';
+import '../../services/auth_service.dart';
+import '../../services/firestore_service.dart';
 import '../../theme/app_theme.dart';
 
 class BlogDetailScreen extends StatefulWidget {
@@ -11,24 +16,67 @@ class BlogDetailScreen extends StatefulWidget {
 }
 
 class _BlogDetailScreenState extends State<BlogDetailScreen> {
-  bool _saved = false;
-
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) {
+    final userId = context.read<AuthService>().currentUser?.uid ?? '';
+    final firestore = FirestoreService();
+
+    return Scaffold(
     appBar: AppBar(
       title: Text(widget.article.category),
       actions: [
-        IconButton(
-          tooltip: 'Bookmark article',
-          icon: Icon(_saved ? Icons.bookmark : Icons.bookmark_border),
-          onPressed: () => setState(() => _saved = !_saved),
+        // Persistent bookmark toggle
+        StreamBuilder<bool>(
+          stream: firestore.isArticleBookmarked(userId, widget.article.title),
+          builder: (context, snapshot) {
+            final isBookmarked = snapshot.data ?? false;
+            return IconButton(
+              tooltip: isBookmarked ? 'Remove bookmark' : 'Bookmark article',
+              icon: Icon(
+                isBookmarked ? Icons.bookmark : Icons.bookmark_border,
+                color: isBookmarked ? AppTheme.primaryDark : null,
+              ),
+              onPressed: () async {
+                if (isBookmarked) {
+                  // Find and remove
+                  final bookmarks = await firestore
+                      .watchBookmarksForUser(userId)
+                      .first;
+                  final bookmark = bookmarks.firstWhere(
+                    (b) => b.articleTitle == widget.article.title,
+                    orElse: () => BlogBookmark(
+                      bookmarkId: '',
+                      userId: userId,
+                      articleTitle: widget.article.title,
+                      articleCategory: widget.article.category,
+                    ),
+                  );
+                  if (bookmark.bookmarkId.isNotEmpty) {
+                    await firestore.removeBookmark(bookmark.bookmarkId);
+                  }
+                } else {
+                  await firestore.addBookmark(
+                    BlogBookmark(
+                      bookmarkId: '',
+                      userId: userId,
+                      articleTitle: widget.article.title,
+                      articleCategory: widget.article.category,
+                    ),
+                  );
+                }
+              },
+            );
+          },
         ),
         IconButton(
           tooltip: 'Share article',
           icon: const Icon(Icons.share_outlined),
-          onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Article link ready to share.')),
-          ),
+          onPressed: () {
+            Share.share(
+              '${widget.article.title}\n\n${widget.article.intro}\n\nRead more on PawfectCare',
+              subject: widget.article.title,
+            );
+          },
         ),
       ],
     ),
@@ -132,6 +180,7 @@ class _BlogDetailScreenState extends State<BlogDetailScreen> {
       ],
     ),
   );
+  }
 }
 
 class PetArticle {

@@ -113,6 +113,24 @@ service cloud.firestore {
       allow read, update, delete: if isAdmin();
     }
 
+    match /wishlist/{wishlistId} {
+      allow read, delete: if signedIn() && resource.data.userId == request.auth.uid;
+      allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
+    }
+
+    match /blogBookmarks/{bookmarkId} {
+      allow read, delete: if signedIn() && resource.data.userId == request.auth.uid;
+      allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
+    }
+
+    match /successStories/{storyId} {
+      allow read: if signedIn();
+      allow create: if (hasRole('petShelter') && request.resource.data.shelterId == request.auth.uid)
+        || isAdmin();
+      allow update, delete: if (hasRole('petShelter') && resource.data.shelterId == request.auth.uid)
+        || isAdmin();
+    }
+
     match /contactRequests/{requestId} {
       allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
       allow read, update, delete: if isAdmin();

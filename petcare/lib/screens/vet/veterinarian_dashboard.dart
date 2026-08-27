@@ -6,6 +6,8 @@ import '../../services/auth_service.dart';
 import '../../services/firestore_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/shared_widgets.dart';
+import 'vet_appointment_calendar_screen.dart';
+import 'vet_availability_screen.dart';
 import 'complete_visit_screen.dart';
 import '../owner/notification_screen.dart';
 import '../shared/change_password_screen.dart';
@@ -283,11 +285,42 @@ class _ScheduleTab extends StatelessWidget {
             actionText: 'All clear',
           );
         }
-        return ListView(
-          padding: const EdgeInsets.fromLTRB(4, 14, 4, 32),
-          children: appointments
-              .map((appointment) => _AppointmentCard(appointment: appointment))
-              .toList(),
+        return Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Schedule (${appointments.length})',
+                      style: AppTheme.sora(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.calendar_month_outlined),
+                    tooltip: 'Calendar view',
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const VetAppointmentCalendarScreen(),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(4, 0, 4, 32),
+                children: appointments
+                    .map((appointment) => _AppointmentCard(appointment: appointment))
+                    .toList(),
+              ),
+            ),
+          ],
         );
       },
     );
@@ -488,6 +521,15 @@ class _VetProfileTab extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 24),
+            OutlinedButton.icon(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const VetAvailabilityScreen(),
+                ),
+              ),
+              icon: const Icon(Icons.schedule_outlined),
+              label: const Text('Manage availability'),
+            ),
             OutlinedButton.icon(
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const ChangePasswordScreen()),

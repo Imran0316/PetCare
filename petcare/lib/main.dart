@@ -8,6 +8,7 @@ import 'services/auth_service.dart';
 import 'services/firestore_service.dart';
 import 'services/notification_service.dart';
 import 'services/messaging_service.dart';
+import 'screens/auth/email_verification_screen.dart';
 import 'screens/auth/welcome_screen.dart';
 import 'screens/owner/owner_dashboard.dart';
 import 'screens/store/store_dashboard.dart';
@@ -81,8 +82,13 @@ class AuthGate extends StatelessWidget {
           );
         }
 
-        // User is logged in — route to correct dashboard
+        // User is logged in — check email verification first
         if (snapshot.hasData) {
+          // Check if email verification is needed
+          if (!auth.isEmailVerified) {
+            return const EmailVerificationScreen();
+          }
+
           return FutureBuilder<UserRole?>(
             future: auth.getUserRole(),
             builder: (context, roleSnapshot) {

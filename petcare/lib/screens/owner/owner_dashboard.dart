@@ -19,6 +19,7 @@ import 'store_screen.dart';
 import 'pet_detail_screen.dart';
 import '../shared/change_password_screen.dart';
 import '../shared/contact_screen.dart';
+import 'appointment_calendar_screen.dart';
 import 'appointment_detail_screen.dart';
 
 class OwnerDashboard extends StatefulWidget {
@@ -672,38 +673,67 @@ class _AppointmentsTab extends StatelessWidget {
           );
         }
 
-        return ListView.builder(
-          padding: const EdgeInsets.all(16),
-          itemCount: appointments.length,
-          itemBuilder: (context, index) {
-            final appt = appointments[index];
-            return Card(
-              clipBehavior: Clip.antiAlias,
-              child: ListTile(
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => AppointmentDetailScreen(appointment: appt),
+        return Column(
+          children: [
+            // Calendar toggle button
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Appointments (${appointments.length})',
+                      style: AppTheme.sora(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
-                ),
-                leading: CircleAvatar(
-                  backgroundColor: _statusColor(
-                    appt.status,
-                  ).withValues(alpha: 0.15),
-                  child: Icon(
-                    Icons.calendar_today,
-                    color: _statusColor(appt.status),
-                    size: 20,
+                  IconButton(
+                    icon: const Icon(Icons.calendar_month_outlined),
+                    tooltip: 'Calendar view',
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const AppointmentCalendarScreen(),
+                      ),
+                    ),
                   ),
-                ),
-                title: Text(
-                  appt.reason.isEmpty ? 'Vet Visit' : appt.reason,
-                  style: AppTheme.sora(fontWeight: FontWeight.w600),
-                ),
-                subtitle: Text(
-                  '${appt.dateTime.day}/${appt.dateTime.month}/${appt.dateTime.year} | ${appt.status}\nTap to view visit details',
-                  style: AppTheme.sora(fontSize: 13),
-                ),
-                isThreeLine: true,
+                ],
+              ),
+            ),
+            Expanded(
+              child: ListView.builder(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                itemCount: appointments.length,
+                itemBuilder: (context, index) {
+                  final appt = appointments[index];
+                  return Card(
+                    clipBehavior: Clip.antiAlias,
+                    child: ListTile(
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => AppointmentDetailScreen(appointment: appt),
+                        ),
+                      ),
+                      leading: CircleAvatar(
+                        backgroundColor: _statusColor(
+                          appt.status,
+                        ).withValues(alpha: 0.15),
+                        child: Icon(
+                          Icons.calendar_today,
+                          color: _statusColor(appt.status),
+                          size: 20,
+                        ),
+                      ),
+                      title: Text(
+                        appt.reason.isEmpty ? 'Vet Visit' : appt.reason,
+                        style: AppTheme.sora(fontWeight: FontWeight.w600),
+                      ),
+                      subtitle: Text(
+                        '${appt.dateTime.day}/${appt.dateTime.month}/${appt.dateTime.year} | ${appt.status}\nTap to view visit details',
+                        style: AppTheme.sora(fontSize: 13),
+                      ),
+                      isThreeLine: true,
                 trailing:
                     appt.status.toLowerCase() == 'pending' ||
                         appt.status.toLowerCase() == 'confirmed'
@@ -752,9 +782,12 @@ class _AppointmentsTab extends StatelessWidget {
                           color: _statusColor(appt.status),
                         ),
                       ),
+                    ),
+                  );
+                },
               ),
-            );
-          },
+            ),
+          ],
         );
       },
     );

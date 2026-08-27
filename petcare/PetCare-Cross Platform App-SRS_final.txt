@@ -1,0 +1,429 @@
+therSoftware Requirements Specification
+
+Version 1.0
+PawfectCare
+Theme: Pet Care
+Category: Cross-Platform App Development
+
+© Aptech Limited
+
+Table of Contents
+1.1 Background and Necessity for the Cross-Platform App.............................................................3
+1.2 Proposed Solution .......................................................................................................................................3
+1.3 Purpose of this Document........................................................................................................................4
+1.4 Scope of Project ............................................................................................................................................4
+1.5 Constraints .....................................................................................................................................................4
+1.6 Functional Requirements .........................................................................................................................6
+1.8 Interface Requirements.......................................................................................................................... 12
+Hardware ......................................................................................................................................................... 12
+Software ........................................................................................................................................................... 12
+Testing .............................................................................................................................................................. 12
+1.9 Project Deliverables ................................................................................................................................. 12
+
+© Aptech Limited
+
+1.1 Background and Necessity for the
+Cross-Platform App
+Pet ownership is rapidly increasing worldwide these days. Animal
+shelters often care for rescued animals and make them available for
+adoption. This has led to more pets finding their forever homes.
+However, the owners of pets (or pet parents as they are called) are finding
+it difficult to manage health records of their pets, arrange appointments,
+or purchase supplies. Potential pet parents struggle through
+cumbersome adoption processes.
+Currently, services are available online, but they are fragmented across
+various platforms, leading to confusion, missed medical schedules, and
+lack of centralized data for pet welfare.
+Veterinarians and animal shelters also require more organized, mobilefirst platforms to manage appointments, adoptions, and communication
+with pet owners.
+There is a clear necessity for a unified cross-platform app that supports
+all stakeholders — pet owners, vets, and shelters — in a streamlined,
+accessible, and user-friendly manner.
+
+1.2 Proposed Solution
+The ‘PawfectCare’ cross-platform app will be an allin-one solution providing features such as:
+- Digital pet health management for pet owners
+- Scheduling and case tracking for veterinarians
+- Adoption and volunteer services for animal shelters
+The app will allow users to create profiles, manage pet records, book
+appointments, access pet stores, read care tips, communicate with
+shelters, and more. This will be done using a clean, mobile-first design
+optimized for Android and iOS.
+© Aptech Limited
+
+1.3 Purpose of this Document
+This document presents a comprehensive functional and non-functional
+requirement specification for the PawfectCare cross-platform app.
+It is intended for developers, testers, stakeholders, and project
+managers to ensure alignment and clarity during design and
+development.
+
+1.4 Scope of Project
+The PawfectCare cross-platform app is designed to serve multiple user
+groups through dedicated modules. For pet owners, it offers features
+such as profile and health tracking, appointment
+reminders, scheduling, access to pet stores, and
+more.
+Veterinarians can manage medical records, add treatment notes, and
+handle their schedules efficiently. Animal shelters benefit from tools for
+listing adoptable pets, managing adoption forms, sharing success
+stories, and issuing donation appeals.
+
+1.5 Constraints
+The app must be both responsive and fully functional, ensuring a smooth
+user experience across devices. It should securely store images and
+health records to protect user data. Real-time reminders and
+notifications must operate efficiently without draining battery
+performance. While integration with third-party stores or payment
+systems is optional, it can enhance functionality if included.
+
+© Aptech Limited
+
+Broad Architecture Diagram for PawfectCare
+
+© Aptech Limited
+
+1.6 Functional Requirements
+
+The app will be designed as a set of forms/pages, navigation, and
+fragments/screens with menus representing choice of activities to be
+performed.
+Following are the functional requirements of the cross-platform app:
+User Registration and Authentication
+•
+
+•
+•
+
+Users must be able to register with email/mobile number,
+password, and select role (Pet Owner, Veterinarian, Shelter
+Admin).
+Support login, logout, and password recovery via email.
+Role-based redirection upon login to relevant dashboard.
+
+Pet Owner Functionalities
+•
+
+Pet Profile Management: It is a feature that allows pet owners to
+create and maintain detailed records for each of their pets within
+the app.
+o Add new pet profile (with details such as name, age, breed,
+species, gender, photo, and more).
+o Edit or delete existing pet details.
+
+© Aptech Limited
+
+Upload pet photo and view pet health status.
+Health Tracking: This feature helps pet owners to monitor and
+manage their pet’s overall health and medical history.
+o Add vaccination, deworming, or allergy records.
+o Receive auto-reminders before next due date.
+o View complete health history.
+Appointments: This feature allows pet owners to schedule,
+manage, and track visits with veterinarians, groomers, or animal
+shelters directly through the app.
+o Book appointment with a listed veterinarian.
+o Select pet, date/time, and reason for visit.
+o View upcoming, past, and cancelled appointments.
+o Reschedule or cancel appointments.
+Pet Store Access: It is a feature that allows users to browse and
+purchase pet-related products directly from within the app.
+o Browse items by category (Food, Grooming, Toys, and
+Health).
+o View product details: name, image, description, and price.
+o Add to wishlist or open external store link.
+Blog and Tips: This feature provides pet owners with useful
+information, advice, and educational content to help them care for
+their pets better.
+o Access curated blog/articles (training, nutrition, or first aid).
+o Search or filter by tags.
+o Bookmark articles for offline reading.
+o
+
+•
+
+•
+
+•
+
+•
+
+Veterinarian Functionalities
+•
+
+•
+
+Dashboard: This is a central workspace where veterinarians can
+view and manage all their pet care activities in one place.
+o View assigned pets and today’s appointments.
+o Filter appointments by date, owner, or pet.
+Medical Records Management: It is a feature that allows
+veterinarians to store, update, and access detailed health
+information for each pet.
+o Access medical history of a pet.
+
+© Aptech Limited
+
+Add diagnosis, treatment notes, and prescriptions.
+o Upload files or images (X-rays and test reports).
+Appointments Calendar: This feature helps veterinarians
+organize and manage their consultation schedules in a visual,
+calendar-based format.
+o Mark availability slots.
+o Confirm or reschedule appointments.
+o
+
+•
+
+Animal Shelter Functionalities
+•
+
+•
+
+•
+
+•
+
+Manage Pet Listings: This feature allows animal shelters to
+create, update, and display profiles of animals available for
+adoption.
+o Add new animal available for adoption (type, age, gender,
+and health status).
+o Upload photo and adoption status.
+o Edit/remove listing as required.
+Manage Adoption Requests: It is a feature that enables animal
+shelters to receive, review, and respond to applications from
+people interested in adopting pets.
+o View requests per pet with user details.
+o Approve/reject requests and send response notifications.
+o Track request history and status.
+Success Stories: This feature allows animal shelters to share
+positive adoption experiences and highlight pets that have found
+loving homes.
+o Add new adoption stories with pet and adopter info.
+o Display gallery of happy adoptions.
+Contact and Volunteer Forms: This feature enables users to
+connect with the animal shelter for inquiries, volunteering
+opportunities, or donation-related support.
+o Enable shelter users to receive messages.
+o Process volunteer sign-ups and donation intent.
+
+© Aptech Limited
+
+Appointments Module
+It is a unified feature that allows pet owners, veterinarians, and shelters
+to schedule, manage, and track pet-related appointments in one place.
+•
+
+Unified booking interface for pet owners and vets.
+
+•
+
+Users can:
+o View calendar of upcoming bookings.
+o Receive push and email reminders.
+o Add notes or medical concerns.
+Admin can:
+o Track booking volume and statistics.
+
+•
+
+Pet Store
+It is a feature that allows users to browse, explore, and purchase petrelated products directly through the app.
+•
+•
+•
+•
+
+List store items with image, price, category, and description.
+Sort and filter by price, popularity, and type.
+Integrate external purchase links.
+Track product clicks or interest per user.
+
+Blog/Pet Care Tips (Optional)
+•
+
+Admins and vets:
+o can write, edit, publish, or archive articles/blogs.
+
+•
+
+End users can:
+o Read full posts.
+o Search by title or tag.
+o Save favorites.
+o Share externally.
+
+General Functionalities
+•
+
+Home Page: Role selection, summary tiles, and quick actions
+
+© Aptech Limited
+
+•
+•
+•
+•
+•
+
+Contact Us: Inquiry form, Google Maps integration for vet/shelter
+locations
+Search and Filter: By pet name, breed, medical requirement, and
+blog keyword
+Push Notifications: Appointment reminders, Vaccine reminders,
+blog updates, and adoption campaigns
+User Profile: View/update profile and change password
+Feedback Form: Submit suggestions or bug reports
+
+Note: Boilerplate or readymade HTML template can be used, provided it is
+only for design aspect and not for implementing application functionality.
+Do NOT copy content or code from GPTs or other AI tools, although you are
+permitted to use images generated by AI tools for any visual representation
+purposes. It is mandatory to mention such tools used in case you add any
+AI generated images.
+
+1.7 Non-Functional Requirements
+•
+
+•
+
+•
+
+•
+•
+•
+•
+
+Performance: The cross-platform app should demonstrate high
+value of performance through speed and throughput. In simple
+terms, the cross-platform app should be fast to load, transitions
+should be smooth.
+Security: The cross-platform app should implement adequate
+security measures such as authentication. All data must be
+encrypted; role-based access control implemented.
+Scalability: The system architecture and infrastructure should be
+designed to handle increasing user traffic, data storage, and
+feature expansions.
+Accessibility: The cross-platform app should have clear and
+legible fonts, user-interface elements, and navigation elements.
+Reliability: The cross-platform app should be available 24/7 with
+minimum downtime.
+Data Backup: Scheduled auto-backups for pet records and logs
+should be performed.
+Offline Access: Pet profiles and blogs should be available offline.
+
+© Aptech Limited
+
+These are the bare minimum expectations
+from the project. It is a must to implement
+the
+functional
+and
+non-functional
+requirements given in this SRS. Once they
+are complete, you can use your own
+creativity and imagination to add more
+features if required.
+Database Design
+Users
+User_Id (PK)
+Name
+Email
+Password
+Phone
+Role
+
+Pets
+Pet_Id (PK)
+User_Id
+Name
+Species
+Breed
+Age
+Photo
+Gender
+
+PetHealth
+Record_Id (PK)
+Pet_Id
+Veterinarian_Id
+Visit_Date
+Diagnosis
+Prescription
+Next_Due_Date
+
+Appointments
+Appointment_Id
+(PK)
+Pet_Id
+Veterinarian_Id
+Date_Time
+Status
+Notes
+
+Similarly, you can define other entities and relationships between
+entities and methods representing activities on the entities.
+Note: These are just examples, you do not have to adhere to these
+structures and can design your own table structure with columns.
+
+© Aptech Limited
+
+1.8 Interface Requirements
+Hardware
+•
+•
+•
+•
+•
+•
+•
+
+Intel Core i7/i5 Processor or higher
+8 GB RAM or above
+Color SVGA monitor
+500 GB Hard Disk space
+Mouse
+Keyboard
+Internet access (4G or Wi-Fi)
+
+Software
+• Programming Software and IDE:
+Android Studio IDE with Android 9 or higher with Java, Flutter 1.2
+with Dart 2.6 or higher
+• Database: SQLite or Firebase
+
+Testing
+You can test the cross-platform app using a mobile device (Android
+Smartphone or iPhone) or a suitable emulator.
+
+1.9 Project Deliverables
+You must design and build the project and submit it along with a
+complete project report that includes:
+• Problem Definition
+• Design Specifications
+• Diagrams such as Flowcharts for various Activities, Data Flow
+Diagrams, and so on
+• Database Design
+• Android Package File (.apk file)
+• Test Data Used in the Project
+• Project Installation Instructions
+• User Credentials (Login ID and Password)
+© Aptech Limited
+
+Documentation is considered as a very important part of the project.
+Ensure that documentation is complete and comprehensive.
+Documentation should not contain any source code.
+The consolidated project will be submitted as a Source Code zip file with
+a ReadMe.doc file listing assumptions (if any) made at your end. It should
+include SQL scripts files (.sql) containing database and table definitions
+and Android Package File (.apk file) for the cross-platform app.
+Submit a video (.mp4 file) demonstrating the working of the crossplatform app, including all the functionalities of the project. This is
+MANDATORY.
+Over and above the given specifications, you can apply your creativity
+and logic to improve the cross-platform app.
+~~ End of the Document ~~
+
+© Aptech Limited
+
+

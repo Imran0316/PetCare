@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
 import 'blog_detail_screen.dart';
+import 'bookmarks_screen.dart';
 
 class BlogScreen extends StatefulWidget {
   const BlogScreen({super.key});
@@ -94,7 +95,18 @@ class _BlogScreenState extends State<BlogScreen> {
       return matchesTag && matchesSearch;
     }).toList();
     return Scaffold(
-      appBar: AppBar(title: const Text('Pet care blog')),
+      appBar: AppBar(
+        title: const Text('Pet care blog'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.bookmark_outline),
+            tooltip: 'Saved articles',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const BookmarksScreen()),
+            ),
+          ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [

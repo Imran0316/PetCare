@@ -50,6 +50,9 @@ class FirestoreService {
   CollectionReference<Map<String, dynamic>> get _feedback =>
       _firestore.collection('feedback');
 
+  CollectionReference<Map<String, dynamic>> get _wishlist =>
+      _firestore.collection('wishlist');
+
   CollectionReference<Map<String, dynamic>> get _contactRequests =>
       _firestore.collection('contactRequests');
 
@@ -135,6 +138,10 @@ class FirestoreService {
       notes: appointment.notes,
     );
     await _appointments.doc(id).set(newAppt.toMap());
+
+    // Schedule reminders for the pet owner and vet
+    await _scheduleAppointmentReminders(newAppt);
+
     return id;
   }
 
@@ -161,6 +168,14 @@ class FirestoreService {
       }
       transaction.update(reference, {'status': status});
     });
+
+    // Cancel reminders if appointment is cancelled or rejected
+    if (status.toLowerCase() == 'cancelled' ||
+        status.toLowerCase() == 'rejected') {
+      await NotificationService.instance
+          .cancelAppointmentReminders(appointment.appId);
+    }
+
     await addNotification(
       userId: actorId == appointment.ownerId
           ? appointment.vetId
@@ -169,6 +184,27 @@ class FirestoreService {
       title: 'Appointment $status',
       body: 'The appointment status is now $status.',
     );
+  }
+
+  /// Schedule local reminders for an appointment (1 day before for owner,
+  /// 1 hour before for vet).
+  Future<void> _scheduleAppointmentReminders(Appointment appt) async {
+    try {
+      // Fetch owner and vet names for the notification body
+      final ownerDoc = await _users.doc(appt.ownerId).get();
+      final vetDoc = await _users.doc(appt.vetId).get();
+      final ownerName = ownerDoc.data()?['name'] as String? ?? 'Pet owner';
+      final vetName = vetDoc.data()?['name'] as String? ?? 'Veterinarian';
+
+      await NotificationService.instance.scheduleAppointmentReminders(
+        appointmentId: appt.appId,
+        dateTime: appt.dateTime,
+        ownerName: ownerName,
+        vetName: vetName,
+      );
+    } catch (_) {
+      // Reminder scheduling is best-effort
+    }
   }
 
   Future<void> deleteAppointment(String appId) =>
@@ -231,11 +267,21 @@ class FirestoreService {
     );
     await _medicalRecords.doc(id).set(newRecord.toMap());
     if (record.nextDueDate != null) {
+      // Schedule reminder 3 days before due date
       await NotificationService.instance.scheduleReminder(
         id: id.hashCode.abs(),
         date: record.nextDueDate!.subtract(const Duration(days: 3)),
         title: '${record.recordType} reminder',
-        body: 'A health follow-up for your pet is due soon.',
+        body: 'Your pet\'s ${record.recordType.toLowerCase()} is due on '
+            '${record.nextDueDate!.day}/${record.nextDueDate!.month}/${record.nextDueDate!.year}.',
+      );
+      // Also schedule a day-before reminder
+      await NotificationService.instance.scheduleReminder(
+        id: id.hashCode.abs() + 2,
+        date: record.nextDueDate!.subtract(const Duration(days: 1)),
+        title: 'Upcoming ${record.recordType}',
+        body: 'Tomorrow is the due date for your pet\'s '
+            '${record.recordType.toLowerCase()} follow-up.',
       );
     }
     return id;
@@ -487,6 +533,165 @@ class FirestoreService {
       (snapshot) =>
           snapshot.docs.map((doc) => StoreService.fromMap(doc.data())).toList(),
     );
+  }
+
+  CollectionReference<Map<String, dynamic>> get _blogBookmarks =>
+      _firestore.collection('blogBookmarks');
+
+  CollectionReference<Map<String, dynamic>> get _successStories =>
+      _firestore.collection('successStories');
+
+  // ── Wishlist (scoped to user) ─────────────────────────────────────
+  Future<void> addToWishlist(WishlistItem item) async {
+    // Check if already in wishlist
+    final existing = await _wishlist
+        .where('userId', isEqualTo: item.userId)
+        .where('serviceId', isEqualTo: item.serviceId)
+        .get();
+    if (existing.docs.isNotEmpty) return; // Already wishlisted
+
+    final id = _uuid.v4();
+    final wishlistItem = WishlistItem(
+      wishlistId: id,
+      userId: item.userId,
+      serviceId: item.serviceId,
+      serviceName: item.serviceName,
+      serviceCategory: item.serviceCategory,
+      servicePrice: item.servicePrice,
+      serviceDescription: item.serviceDescription,
+      addedAt: DateTime.now(),
+    );
+    await _wishlist.doc(id).set(wishlistItem.toMap());
+  }
+
+  Future<void> removeFromWishlist(String wishlistId) async {
+    await _wishlist.doc(wishlistId).delete();
+  }
+
+  Stream<List<WishlistItem>> watchWishlistForUser(String userId) {
+    return _wishlist
+        .where('userId', isEqualTo: userId)
+        .snapshots()
+        .map(
+          (snapshot) => snapshot.docs
+              .map((doc) => WishlistItem.fromMap(doc.data()))
+              .toList(),
+        );
+  }
+
+  /// Check if a specific service is in the user's wishlist.
+  Stream<bool> isServiceWishlisted(String userId, String serviceId) {
+    return _wishlist
+        .where('userId', isEqualTo: userId)
+        .where('serviceId', isEqualTo: serviceId)
+        .snapshots()
+        .map((snapshot) => snapshot.docs.isNotEmpty);
+  }
+
+  // ── Vet Availability ──────────────────────────────────────────────
+  Future<void> saveVetAvailability({
+    required String vetId,
+    required Map<String, bool> availableDays,
+    required String startTime,
+    required String endTime,
+  }) async {
+    await _users.doc(vetId).set({
+      'availability': {
+        'availableDays': availableDays,
+        'startTime': startTime,
+        'endTime': endTime,
+      },
+    }, SetOptions(merge: true));
+  }
+
+  Stream<Map<String, dynamic>?> watchVetAvailability(String vetId) {
+    return _users.doc(vetId).snapshots().map((doc) {
+      if (!doc.exists) return null;
+      final data = doc.data();
+      return data?['availability'] as Map<String, dynamic>?;
+    });
+  }
+
+  // ── Success Stories (scoped to shelter) ─────────────────────────
+  Future<String> saveSuccessStory(SuccessStory story) async {
+    final id = story.storyId.isEmpty ? _uuid.v4() : story.storyId;
+    final saved = SuccessStory(
+      storyId: id,
+      shelterId: story.shelterId,
+      petName: story.petName,
+      adopterName: story.adopterName,
+      story: story.story,
+      photoUrl: story.photoUrl,
+      createdAt: story.createdAt ?? DateTime.now(),
+    );
+    await _successStories.doc(id).set(saved.toMap());
+    return id;
+  }
+
+  Future<void> deleteSuccessStory(String storyId) async {
+    await _successStories.doc(storyId).delete();
+  }
+
+  Stream<List<SuccessStory>> watchStoriesForShelter(String shelterId) {
+    return _successStories
+        .where('shelterId', isEqualTo: shelterId)
+        .snapshots()
+        .map(
+          (snapshot) => snapshot.docs
+              .map((doc) => SuccessStory.fromMap(doc.data()))
+              .toList(),
+        );
+  }
+
+  Stream<List<SuccessStory>> watchAllSuccessStories() {
+    return _successStories.snapshots().map(
+      (snapshot) => snapshot.docs
+          .map((doc) => SuccessStory.fromMap(doc.data()))
+          .toList(),
+    );
+  }
+
+  // ── Blog Bookmarks (scoped to user) ──────────────────────────────
+  Future<void> addBookmark(BlogBookmark bookmark) async {
+    // Check if already bookmarked
+    final existing = await _blogBookmarks
+        .where('userId', isEqualTo: bookmark.userId)
+        .where('articleTitle', isEqualTo: bookmark.articleTitle)
+        .get();
+    if (existing.docs.isNotEmpty) return; // Already bookmarked
+
+    final id = _uuid.v4();
+    final item = BlogBookmark(
+      bookmarkId: id,
+      userId: bookmark.userId,
+      articleTitle: bookmark.articleTitle,
+      articleCategory: bookmark.articleCategory,
+      savedAt: DateTime.now(),
+    );
+    await _blogBookmarks.doc(id).set(item.toMap());
+  }
+
+  Future<void> removeBookmark(String bookmarkId) async {
+    await _blogBookmarks.doc(bookmarkId).delete();
+  }
+
+  Stream<List<BlogBookmark>> watchBookmarksForUser(String userId) {
+    return _blogBookmarks
+        .where('userId', isEqualTo: userId)
+        .snapshots()
+        .map(
+          (snapshot) => snapshot.docs
+              .map((doc) => BlogBookmark.fromMap(doc.data()))
+              .toList(),
+        );
+  }
+
+  Stream<bool> isArticleBookmarked(String userId, String articleTitle) {
+    return _blogBookmarks
+        .where('userId', isEqualTo: userId)
+        .where('articleTitle', isEqualTo: articleTitle)
+        .snapshots()
+        .map((snapshot) => snapshot.docs.isNotEmpty);
   }
 
   // ── Generic helpers ────────────────────────────────────────────────

@@ -8,6 +8,7 @@ import '../../widgets/shared_widgets.dart';
 import '../../theme/app_theme.dart';
 import 'add_listing_screen.dart';
 import 'adoption_requests_screen.dart';
+import 'success_stories_screen.dart';
 import '../owner/notification_screen.dart';
 import '../shared/change_password_screen.dart';
 import '../shared/contact_screen.dart';
@@ -170,6 +171,16 @@ class _OverviewTab extends StatelessWidget {
               ...listings
                   .take(3)
                   .map((listing) => _ListingCard(listing: listing)),
+            const SizedBox(height: 20),
+            OutlinedButton.icon(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const SuccessStoriesScreen(),
+                ),
+              ),
+              icon: const Icon(Icons.celebration_outlined),
+              label: const Text('View success stories'),
+            ),
           ],
         );
       },
@@ -435,9 +446,73 @@ class _ListingCard extends StatelessWidget {
                 ],
               ),
             ),
-            Icon(
-              Icons.chevron_right,
-              color: Theme.of(context).textTheme.bodySmall?.color,
+            PopupMenuButton<String>(
+              onSelected: (action) async {
+                if (action == 'edit') {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => AddListingScreen(existingListing: listing),
+                    ),
+                  );
+                } else if (action == 'delete') {
+                  final confirmed = await showDialog<bool>(
+                    context: context,
+                    builder: (ctx) => AlertDialog(
+                      title: const Text('Delete listing?'),
+                      content: Text(
+                        'This will permanently remove the listing for "${listing.type}".',
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.of(ctx).pop(false),
+                          child: const Text('Cancel'),
+                        ),
+                        FilledButton(
+                          onPressed: () => Navigator.of(ctx).pop(true),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: Colors.red,
+                          ),
+                          child: const Text('Delete'),
+                        ),
+                      ],
+                    ),
+                  );
+                  if (confirmed == true && context.mounted) {
+                    await FirestoreService()
+                        .deleteShelterListing(listing.listingId);
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Listing deleted.'),
+                          behavior: SnackBarBehavior.floating,
+                        ),
+                      );
+                    }
+                  }
+                }
+              },
+              itemBuilder: (_) => const [
+                PopupMenuItem(
+                  value: 'edit',
+                  child: Row(
+                    children: [
+                      Icon(Icons.edit_outlined, size: 20),
+                      SizedBox(width: 8),
+                      Text('Edit'),
+                    ],
+                  ),
+                ),
+                PopupMenuItem(
+                  value: 'delete',
+                  child: Row(
+                    children: [
+                      Icon(Icons.delete_outline, size: 20, color: Colors.red),
+                      SizedBox(width: 8),
+                      Text('Delete', style: TextStyle(color: Colors.red)),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ],
         ),

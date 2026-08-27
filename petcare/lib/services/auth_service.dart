@@ -34,6 +34,27 @@ class AuthService extends ChangeNotifier {
   fb_auth.User? get currentUser => _auth.currentUser;
   Stream<fb_auth.User?> get authStateChanges => _auth.authStateChanges();
 
+  /// Whether the current user's email is verified.
+  bool get isEmailVerified => _auth.currentUser?.emailVerified ?? false;
+
+  /// Send a verification email to the current user.
+  Future<String?> sendEmailVerification() async {
+    try {
+      await _auth.currentUser?.sendEmailVerification();
+      return null; // success
+    } on fb_auth.FirebaseAuthException catch (e) {
+      return _friendlyError(e);
+    } catch (e) {
+      return e.toString();
+    }
+  }
+
+  /// Reload the current user to refresh email verification status.
+  Future<void> reloadUser() async {
+    await _auth.currentUser?.reload();
+    notifyListeners();
+  }
+
   /// Sign up with email + password, then store profile in Firestore.
   Future<String?> signUp({
     required String name,
@@ -60,6 +81,13 @@ class AuthService extends ChangeNotifier {
         'createdAt': FieldValue.serverTimestamp(),
       });
       await MessagingService.instance.registerCurrentToken();
+
+      // Send verification email
+      try {
+        await credential.user?.sendEmailVerification();
+      } catch (_) {
+        // Verification email sending is best-effort
+      }
 
       notifyListeners();
       return null; // success

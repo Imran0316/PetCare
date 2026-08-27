@@ -304,6 +304,134 @@ class StoreService {
   }
 }
 
+class WishlistItem {
+  const WishlistItem({
+    required this.wishlistId,
+    required this.userId,
+    required this.serviceId,
+    required this.serviceName,
+    required this.serviceCategory,
+    required this.servicePrice,
+    this.serviceDescription = '',
+    this.addedAt,
+  });
+
+  final String wishlistId;
+  final String userId;
+  final String serviceId;
+  final String serviceName;
+  final String serviceCategory;
+  final double servicePrice;
+  final String serviceDescription;
+  final DateTime? addedAt;
+
+  factory WishlistItem.fromMap(Map<String, dynamic> map) {
+    return WishlistItem(
+      wishlistId: map['wishlistId'] as String,
+      userId: map['userId'] as String,
+      serviceId: map['serviceId'] as String,
+      serviceName: map['serviceName'] as String,
+      serviceCategory: map['serviceCategory'] as String? ?? '',
+      servicePrice: (map['servicePrice'] as num?)?.toDouble() ?? 0.0,
+      serviceDescription: map['serviceDescription'] as String? ?? '',
+      addedAt: _nullableDateTimeFromMap(map['addedAt']),
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'wishlistId': wishlistId,
+      'userId': userId,
+      'serviceId': serviceId,
+      'serviceName': serviceName,
+      'serviceCategory': serviceCategory,
+      'servicePrice': servicePrice,
+      'serviceDescription': serviceDescription,
+      'addedAt': addedAt,
+    };
+  }
+}
+
+class BlogBookmark {
+  const BlogBookmark({
+    required this.bookmarkId,
+    required this.userId,
+    required this.articleTitle,
+    required this.articleCategory,
+    this.savedAt,
+  });
+
+  final String bookmarkId;
+  final String userId;
+  final String articleTitle;
+  final String articleCategory;
+  final DateTime? savedAt;
+
+  factory BlogBookmark.fromMap(Map<String, dynamic> map) {
+    return BlogBookmark(
+      bookmarkId: map['bookmarkId'] as String,
+      userId: map['userId'] as String,
+      articleTitle: map['articleTitle'] as String,
+      articleCategory: map['articleCategory'] as String? ?? '',
+      savedAt: _nullableDateTimeFromMap(map['savedAt']),
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'bookmarkId': bookmarkId,
+      'userId': userId,
+      'articleTitle': articleTitle,
+      'articleCategory': articleCategory,
+      'savedAt': savedAt,
+    };
+  }
+}
+
+class SuccessStory {
+  const SuccessStory({
+    required this.storyId,
+    required this.shelterId,
+    required this.petName,
+    required this.adopterName,
+    required this.story,
+    this.photoUrl = '',
+    this.createdAt,
+  });
+
+  final String storyId;
+  final String shelterId;
+  final String petName;
+  final String adopterName;
+  final String story;
+  final String photoUrl;
+  final DateTime? createdAt;
+
+  factory SuccessStory.fromMap(Map<String, dynamic> map) {
+    return SuccessStory(
+      storyId: map['storyId'] as String,
+      shelterId: map['shelterId'] as String,
+      petName: map['petName'] as String,
+      adopterName: map['adopterName'] as String? ?? '',
+      story: map['story'] as String? ?? '',
+      photoUrl: map['photoUrl'] as String? ?? '',
+      createdAt: _nullableDateTimeFromMap(map['createdAt']),
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'storyId': storyId,
+      'shelterId': shelterId,
+      'petName': petName,
+      'adopterName': adopterName,
+      'story': story,
+      'photoUrl': photoUrl,
+      'createdAt': createdAt,
+    };
+  }
+}
+
 DateTime _dateTimeFromMap(Object? value) {
   if (value is DateTime) {
     return value;

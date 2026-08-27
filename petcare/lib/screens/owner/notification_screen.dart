@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 
 import '../../services/auth_service.dart';
 import '../../services/firestore_service.dart';
-import '../../services/notification_service.dart';
 import '../../theme/app_theme.dart';
 
 class NotificationScreen extends StatelessWidget {
