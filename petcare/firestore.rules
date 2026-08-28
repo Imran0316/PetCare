@@ -123,6 +123,15 @@ service cloud.firestore {
       allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
     }
 
+    match /blogArticles/{articleId} {
+      allow read: if signedIn();
+      allow create: if hasRole('veterinarian') || isAdmin();
+      allow update: if (hasRole('veterinarian') && resource.data.authorId == request.auth.uid)
+        || isAdmin();
+      allow delete: if (hasRole('veterinarian') && resource.data.authorId == request.auth.uid)
+        || isAdmin();
+    }
+
     match /successStories/{storyId} {
       allow read: if signedIn();
       allow create: if (hasRole('petShelter') && request.resource.data.shelterId == request.auth.uid)
@@ -134,6 +143,40 @@ service cloud.firestore {
     match /contactRequests/{requestId} {
       allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
       allow read, update, delete: if isAdmin();
+    }
+
+    match /products/{productId} {
+      allow read: if signedIn();
+      allow create: if hasRole('petStore') || isAdmin();
+      allow update: if (hasRole('petStore') && resource.data.storeOwnerId == request.auth.uid)
+        || isAdmin();
+      allow delete: if (hasRole('petStore') && resource.data.storeOwnerId == request.auth.uid)
+        || isAdmin();
+    }
+
+    match /productPurchases/{purchaseId} {
+      allow read: if signedIn()
+        && (resource.data.buyerId == request.auth.uid
+          || resource.data.storeOwnerId == request.auth.uid
+          || isAdmin());
+      allow create: if signedIn() && request.resource.data.buyerId == request.auth.uid;
+      allow update: if signedIn()
+        && (resource.data.storeOwnerId == request.auth.uid || isAdmin());
+    }
+
+    match /donationAppeals/{appealId} {
+      allow read: if signedIn();
+      allow create: if (hasRole('petShelter') && request.resource.data.shelterId == request.auth.uid)
+        || isAdmin();
+      allow update: if (hasRole('petShelter') && resource.data.shelterId == request.auth.uid)
+        || isAdmin();
+      allow delete: if (hasRole('petShelter') && resource.data.shelterId == request.auth.uid)
+        || isAdmin();
+    }
+
+    match /donations/{donationId} {
+      allow read: if signedIn() && resource.data.donorId == request.auth.uid;
+      allow create: if signedIn() && request.resource.data.donorId == request.auth.uid;
     }
   }
 }

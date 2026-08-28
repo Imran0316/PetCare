@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
-import 'dart:convert';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../../services/auth_service.dart';
 import '../../services/firestore_service.dart';
+import '../../services/image_upload_service.dart';
 import '../../models/pawfectcare_models.dart';
 import '../../widgets/shared_widgets.dart';
 import '../../theme/app_theme.dart';
@@ -32,11 +31,7 @@ class _AddListingScreenState extends State<AddListingScreen> {
   bool _isAdopted = false;
   bool _isLoading = false;
   XFile? _selectedImage;
-
-  static const _imgBbApiKey = String.fromEnvironment(
-    'IMGBB_API_KEY',
-    defaultValue: '996b1da4d5d013edcdecffdabbe50744',
-  );
+  final _uploadService = ImageUploadService();
 
   @override
   void initState() {
@@ -70,18 +65,7 @@ class _AddListingScreenState extends State<AddListingScreen> {
 
   Future<String> _uploadImage() async {
     if (_selectedImage == null) return _photoUrlController.text.trim();
-    final bytes = await _selectedImage!.readAsBytes();
-    final response = await http.post(
-      Uri.parse('https://api.imgbb.com/1/upload'),
-      body: {'key': _imgBbApiKey, 'image': base64Encode(bytes)},
-    );
-    if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw Exception('Photo upload failed (${response.statusCode}).');
-    }
-    final data = jsonDecode(response.body) as Map<String, dynamic>;
-    final url = (data['data'] as Map<String, dynamic>?)?['display_url'] as String?;
-    if (url == null || url.isEmpty) throw Exception('Photo URL was missing.');
-    return url;
+    return _uploadService.uploadImage(_selectedImage!);
   }
 
   Future<void> _saveListing() async {
@@ -156,7 +140,7 @@ class _AddListingScreenState extends State<AddListingScreen> {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: AppTheme.primaryDark.withValues(alpha: 0.08),
+                  color: AppTheme.primaryLight.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
@@ -169,7 +153,7 @@ class _AddListingScreenState extends State<AddListingScreen> {
                         style: GoogleFonts.poppins(
                           fontSize: 15,
                           fontWeight: FontWeight.w500,
-                          color: AppTheme.primaryDark,
+                          color: AppTheme.primaryLight,
                         ),
                       ),
                     ),
@@ -208,7 +192,7 @@ class _AddListingScreenState extends State<AddListingScreen> {
                         : AppTheme.primaryLight.withValues(alpha: 0.45),
                   ),
                   foregroundColor: AppTheme.primaryLight,
-                  backgroundColor: AppTheme.darkGreenBg,
+                  backgroundColor: const Color(0xFF1A4028),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
                   ),
@@ -218,7 +202,7 @@ class _AddListingScreenState extends State<AddListingScreen> {
                 const SizedBox(height: 8),
                 Text(
                   _selectedImage!.name,
-                  style: GoogleFonts.poppins(fontSize: 12, color: AppTheme.textLight),
+                  style: GoogleFonts.poppins(fontSize: 12, color: Colors.white70),
                   textAlign: TextAlign.center,
                 ),
               ],
@@ -250,7 +234,7 @@ class _AddListingScreenState extends State<AddListingScreen> {
                     onSelected: (_) => setState(() => _selectedGender = gender),
                     selectedColor: AppTheme.primaryDark,
                     labelStyle: GoogleFonts.poppins(
-                      color: isSelected ? Colors.white : AppTheme.textDark,
+                      color: isSelected ? Colors.white : Colors.white,
                       fontWeight: FontWeight.w500,
                     ),
                   );

@@ -100,7 +100,7 @@ class _VetAvailabilityScreenState extends State<VetAvailabilityScreen> {
                     selectedColor: AppTheme.primaryDark,
                     checkmarkColor: Colors.white,
                     labelStyle: AppTheme.sora(
-                      color: enabled ? Colors.white : AppTheme.textDark,
+                      color: enabled ? Colors.white : Colors.white,
                       fontWeight: FontWeight.w500,
                     ),
                   );

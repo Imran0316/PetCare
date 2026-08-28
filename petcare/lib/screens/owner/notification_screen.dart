@@ -11,17 +11,61 @@ class NotificationScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final userId = context.read<AuthService>().currentUser?.uid ?? '';
+    final firestore = FirestoreService();
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Notifications')),
-      body: StreamBuilder<List<Map<String, dynamic>>>(
-        stream: FirestoreService().watchNotifications(userId),
+      appBar: AppBar(
+        title: const Text('Notifications'),
+        actions: [
+          TextButton(
+            onPressed: () async {
+              // Mark all as read
+              final items = await firestore.watchNotificationsForUser(userId).first;
+              for (final item in items) {
+                if (!item.isRead) {
+                  await firestore.markNotificationAsRead(item.id);
+                }
+              }
+            },
+            child: const Text('Mark all read'),
+          ),
+        ],
+      ),
+      body: StreamBuilder<List<dynamic>>(
+        stream: firestore.watchNotificationsForUser(userId),
         builder: (context, snapshot) {
-          final items = snapshot.data ?? const [];
+          final items = snapshot.data ?? [];
           if (items.isEmpty) {
             return Center(
-              child: Text(
-                'You are all caught up.',
-                style: AppTheme.sora(color: AppTheme.textLight),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: AppTheme.primaryLight.withValues(alpha: 0.15),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.notifications_none,
+                      size: 56,
+                      color: AppTheme.primaryDark,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Text(
+                    'You are all caught up.',
+                    style: AppTheme.sora(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'New notifications will appear here.',
+                    style: AppTheme.sora(color: AppTheme.textLight),
+                  ),
+                ],
               ),
             );
           }
@@ -30,17 +74,37 @@ class NotificationScreen extends StatelessWidget {
             itemCount: items.length,
             itemBuilder: (context, index) {
               final item = items[index];
+              final isRead = item.isRead as bool? ?? false;
               return Card(
+                color: isRead ? null : AppTheme.primaryLight.withValues(alpha: 0.05),
                 child: ListTile(
-                  leading: const CircleAvatar(
-                    backgroundColor: AppTheme.softGreen,
+                  leading: CircleAvatar(
+                    backgroundColor: isRead
+                        ? AppTheme.cardDark
+                        : AppTheme.primaryLight.withValues(alpha: 0.15),
                     child: Icon(
-                      Icons.notifications_none,
-                      color: AppTheme.primaryDark,
+                      isRead
+                          ? Icons.notifications_none
+                          : Icons.notifications_active,
+                      color: isRead ? Colors.white70 : AppTheme.primaryDark,
                     ),
                   ),
-                  title: Text(item['title'] as String? ?? 'PawfectCare'),
-                  subtitle: Text(item['body'] as String? ?? ''),
+                  title: Text(
+                    item.title as String? ?? 'PawfectCare',
+                    style: AppTheme.sora(
+                      fontWeight: isRead ? FontWeight.normal : FontWeight.w600,
+                    ),
+                  ),
+                  subtitle: Text(item.body as String? ?? ''),
+                  trailing: !isRead
+                      ? IconButton(
+                          icon: const Icon(Icons.mark_email_read, size: 20),
+                          tooltip: 'Mark as read',
+                          onPressed: () async {
+                            await firestore.markNotificationAsRead(item.id);
+                          },
+                        )
+                      : null,
                 ),
               );
             },

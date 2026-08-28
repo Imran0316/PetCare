@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../models/pawfectcare_models.dart';
+import '../../services/firestore_service.dart';
 import '../../theme/app_theme.dart';
 import 'blog_detail_screen.dart';
 import 'bookmarks_screen.dart';
@@ -130,37 +132,124 @@ class _BlogScreenState extends State<BlogScreen> {
             }).toList(),
           ),
           const SizedBox(height: 12),
-          ...articles.map(
-            (article) => Card(
-              clipBehavior: Clip.antiAlias,
-              child: ListTile(
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => BlogDetailScreen(article: article),
-                  ),
-                ),
-                contentPadding: const EdgeInsets.all(16),
-                leading: const Icon(
-                  Icons.article_outlined,
-                  color: AppTheme.primaryDark,
-                ),
-                title: Text(
-                  article.title,
-                  style: AppTheme.sora(fontWeight: FontWeight.w600),
-                ),
-                subtitle: Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text('${article.category}\n${article.intro}'),
-                ),
-                isThreeLine: true,
-                trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+          // Built-in articles
+          if (articles.isNotEmpty) ...[
+            Text(
+              'Featured Articles',
+              style: AppTheme.sora(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
               ),
             ),
+            const SizedBox(height: 8),
+            ...articles.map(
+              (article) => Card(
+                clipBehavior: Clip.antiAlias,
+                child: ListTile(
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => BlogDetailScreen(article: article),
+                    ),
+                  ),
+                  contentPadding: const EdgeInsets.all(16),
+                  leading: const Icon(
+                    Icons.article_outlined,
+                    color: AppTheme.primaryDark,
+                  ),
+                  title: Text(
+                    article.title,
+                    style: AppTheme.sora(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text('${article.category}\n${article.intro}'),
+                  ),
+                  isThreeLine: true,
+                  trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                ),
+              ),
+            ),
+          ],
+          // Firestore-backed articles
+          StreamBuilder<List<BlogArticle>>(
+            stream: FirestoreService().watchPublishedArticles(),
+            builder: (context, snapshot) {
+              final firestoreArticles = (snapshot.data ?? []).where((a) {
+                final matchesTag = _tag == 'All' || a.category == _tag;
+                final matchesSearch = query.isEmpty ||
+                    a.title.toLowerCase().contains(query) ||
+                    a.intro.toLowerCase().contains(query);
+                return matchesTag && matchesSearch;
+              }).toList();
+              if (firestoreArticles.isEmpty) return const SizedBox.shrink();
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: 20),
+                  Text(
+                    'Community Articles',
+                    style: AppTheme.sora(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  ...firestoreArticles.map(
+                    (article) => Card(
+                      clipBehavior: Clip.antiAlias,
+                      child: ListTile(
+                        onTap: () {
+                          // Convert BlogArticle to PetArticle for detail screen
+                          final petArticle = PetArticle(
+                            category: article.category,
+                            title: article.title,
+                            intro: article.intro,
+                            sections: article.sections
+                                .map((s) => (s['heading'] ?? '', s['body'] ?? ''))
+                                .toList(),
+                          );
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => BlogDetailScreen(article: petArticle),
+                            ),
+                          );
+                        },
+                        contentPadding: const EdgeInsets.all(16),
+                        leading: CircleAvatar(
+                          backgroundColor: AppTheme.primaryLight.withValues(alpha: 0.15),
+                          child: const Icon(
+                            Icons.edit_note,
+                            color: AppTheme.primaryDark,
+                          ),
+                        ),
+                        title: Text(
+                          article.title,
+                          style: AppTheme.sora(fontWeight: FontWeight.w600),
+                        ),
+                        subtitle: Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: Text('${article.category}\n${article.intro}'),
+                        ),
+                        isThreeLine: true,
+                        trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
           if (articles.isEmpty)
-            const Padding(
-              padding: EdgeInsets.all(28),
-              child: Center(child: Text('No articles match your search.')),
+            StreamBuilder<List<BlogArticle>>(
+              stream: FirestoreService().watchPublishedArticles(),
+              builder: (context, snapshot) {
+                final hasFirestore = (snapshot.data ?? []).isNotEmpty;
+                if (hasFirestore) return const SizedBox.shrink();
+                return const Padding(
+                  padding: EdgeInsets.all(28),
+                  child: Center(child: Text('No articles match your search.')),
+                );
+              },
             ),
         ],
       ),

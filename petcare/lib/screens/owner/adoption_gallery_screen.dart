@@ -5,6 +5,8 @@ import '../../models/pawfectcare_models.dart';
 import '../../services/auth_service.dart';
 import '../../services/firestore_service.dart';
 import '../../theme/app_theme.dart';
+import '../../services/image_upload_service.dart';
+import 'adoption_requests_history_screen.dart';
 
 class AdoptionGalleryScreen extends StatelessWidget {
   const AdoptionGalleryScreen({super.key});
@@ -12,7 +14,19 @@ class AdoptionGalleryScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Adoption Gallery')),
+      appBar: AppBar(
+        title: const Text('Adoption Gallery'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => const AdoptionRequestsHistoryScreen(),
+              ),
+            ),
+            child: const Text('My Requests'),
+          ),
+        ],
+      ),
       body: StreamBuilder<List<ShelterListing>>(
         stream: FirestoreService().watchAllAvailableListings(),
         builder: (context, snapshot) {
@@ -64,18 +78,18 @@ class _AdoptionCard extends StatelessWidget {
                   if (listing.gender.isNotEmpty || listing.age > 0)
                     Text(
                       [if (listing.gender.isNotEmpty) listing.gender, if (listing.age > 0) '${listing.age} yrs'].join(' · '),
-                      style: AppTheme.sora(fontSize: 12, color: AppTheme.textLight),
+                      style: AppTheme.sora(fontSize: 12, color: Colors.white70),
                     ),
                   if (listing.healthStatus.isNotEmpty)
                     Text(
                       listing.healthStatus,
-                      style: AppTheme.sora(fontSize: 11, color: AppTheme.primaryDark),
+                      style: AppTheme.sora(fontSize: 11, color: AppTheme.primaryLight),
                     ),
                   if (listing.description.isNotEmpty) ...[
                     const SizedBox(height: 4),
                     Text(
                       listing.description,
-                      style: AppTheme.sora(fontSize: 11, color: AppTheme.textLight),
+                      style: AppTheme.sora(fontSize: 11, color: Colors.white70),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -85,7 +99,7 @@ class _AdoptionCard extends StatelessWidget {
                     'Looking for a forever home',
                     style: AppTheme.sora(
                       fontSize: 12,
-                      color: AppTheme.textLight,
+                      color: Colors.white70,
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -150,7 +164,7 @@ class _ListingImage extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(14),
       child: Image.network(
-        url,
+        ImageUploadService.maybeProxy(url),
         width: 82,
         height: 82,
         fit: BoxFit.cover,
@@ -168,7 +182,7 @@ class _ImageFallback extends StatelessWidget {
     width: 82,
     height: 82,
     decoration: BoxDecoration(
-      color: AppTheme.softGreen,
+      color: AppTheme.cardDark,
       borderRadius: BorderRadius.circular(14),
     ),
     child: const Icon(Icons.pets, color: AppTheme.primaryDark, size: 34),

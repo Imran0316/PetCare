@@ -142,7 +142,7 @@ class _AddServiceScreenState extends State<AddServiceScreen> {
                       decoration: BoxDecoration(
                         color: isSelected
                             ? AppTheme.primaryDark
-                            : Theme.of(context).cardTheme.color,
+                            : AppTheme.cardDark,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
                           color: isSelected
@@ -165,10 +165,7 @@ class _AddServiceScreenState extends State<AddServiceScreen> {
                               fontWeight: FontWeight.w500,
                               color: isSelected
                                   ? AppTheme.white
-                                  : Theme.of(context)
-                                      .textTheme
-                                      .bodyLarge
-                                      ?.color,
+                                  : Colors.white,
                             ),
                           ),
                         ],

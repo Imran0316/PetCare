@@ -1,13 +1,11 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/pawfectcare_models.dart';
 import '../../services/auth_service.dart';
 import '../../services/firestore_service.dart';
+import '../../services/image_upload_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/shared_widgets.dart';
 
@@ -26,11 +24,7 @@ class _AddSuccessStoryScreenState extends State<AddSuccessStoryScreen> {
 
   bool _isLoading = false;
   XFile? _selectedImage;
-
-  static const _imgBbApiKey = String.fromEnvironment(
-    'IMGBB_API_KEY',
-    defaultValue: '996b1da4d5d013edcdecffdabbe50744',
-  );
+  final _uploadService = ImageUploadService();
 
   @override
   void dispose() {
@@ -47,18 +41,7 @@ class _AddSuccessStoryScreenState extends State<AddSuccessStoryScreen> {
 
   Future<String> _uploadImage() async {
     if (_selectedImage == null) return '';
-    final bytes = await _selectedImage!.readAsBytes();
-    final response = await http.post(
-      Uri.parse('https://api.imgbb.com/1/upload'),
-      body: {'key': _imgBbApiKey, 'image': base64Encode(bytes)},
-    );
-    if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw Exception('Photo upload failed (${response.statusCode}).');
-    }
-    final data = jsonDecode(response.body) as Map<String, dynamic>;
-    final url = (data['data'] as Map<String, dynamic>?)?['display_url'] as String?;
-    if (url == null || url.isEmpty) throw Exception('Photo URL was missing.');
-    return url;
+    return _uploadService.uploadImage(_selectedImage!);
   }
 
   Future<void> _saveStory() async {
@@ -118,7 +101,7 @@ class _AddSuccessStoryScreenState extends State<AddSuccessStoryScreen> {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: AppTheme.primaryDark.withValues(alpha: 0.08),
+                  color: AppTheme.primaryLight.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
@@ -131,7 +114,7 @@ class _AddSuccessStoryScreenState extends State<AddSuccessStoryScreen> {
                         style: AppTheme.sora(
                           fontSize: 14,
                           fontWeight: FontWeight.w500,
-                          color: AppTheme.primaryDark,
+                          color: AppTheme.primaryLight,
                         ),
                       ),
                     ),
@@ -182,7 +165,7 @@ class _AddSuccessStoryScreenState extends State<AddSuccessStoryScreen> {
                         : AppTheme.primaryLight.withValues(alpha: 0.45),
                   ),
                   foregroundColor: AppTheme.primaryLight,
-                  backgroundColor: AppTheme.darkGreenBg,
+                  backgroundColor: const Color(0xFF1A4028),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
                   ),
@@ -192,7 +175,7 @@ class _AddSuccessStoryScreenState extends State<AddSuccessStoryScreen> {
                 const SizedBox(height: 8),
                 Text(
                   _selectedImage!.name,
-                  style: AppTheme.sora(fontSize: 12, color: AppTheme.textLight),
+                  style: AppTheme.sora(fontSize: 12, color: Colors.white70),
                   textAlign: TextAlign.center,
                 ),
               ],

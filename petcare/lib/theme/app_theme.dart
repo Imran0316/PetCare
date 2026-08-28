@@ -11,6 +11,8 @@ class AppTheme {
   static const Color offWhite = Color(0xFFF8FFF8);
   static const Color lightGreenBg = Color(0xFFF5FBF5);
   static const Color darkGreenBg = Color(0xFF0A2E1A);
+  static const Color inAppBg = Color(0xFF0D2818);
+  static const Color cardDark = Color(0xFF153D24);
   static const Color textDark = Color(0xFF1B3A1B);
   static const Color textLight = Color(0xFF6B8E6B);
   static const Color errorRed = Color(0xFFE53935);
@@ -34,46 +36,46 @@ class AppTheme {
     );
   }
 
-  // ── Light Theme ───────────────────────────────────────────────────
+  // ── Light Theme (dark green in-app) ──────────────────────────────
   static ThemeData get lightTheme {
     final colorScheme = ColorScheme.fromSeed(
       seedColor: primaryDark,
-      brightness: Brightness.light,
-      primary: primaryDark,
-      onPrimary: white,
-      primaryContainer: primaryLight,
-      onPrimaryContainer: textDark,
+      brightness: Brightness.dark,
+      primary: primaryLight,
+      onPrimary: darkGreenBg,
+      primaryContainer: primaryDark,
+      onPrimaryContainer: white,
       secondary: primaryLight,
-      onSecondary: textDark,
-      surface: white,
-      onSurface: textDark,
-      error: errorRed,
-      onError: white,
+      onSecondary: darkGreenBg,
+      surface: cardDark,
+      onSurface: white,
+      error: const Color(0xFFEF5350),
+      onError: darkGreenBg,
     );
 
     return ThemeData(
       useMaterial3: true,
       colorScheme: colorScheme,
-      scaffoldBackgroundColor: lightGreenBg,
+      scaffoldBackgroundColor: inAppBg,
       textTheme: _buildTextTheme(Brightness.light),
       appBarTheme: AppBarTheme(
-        backgroundColor: white,
-        foregroundColor: textDark,
+        backgroundColor: const Color(0xFF0F3320),
+        foregroundColor: white,
         elevation: 0,
         centerTitle: true,
         titleTextStyle: sora(
           fontSize: 18,
           fontWeight: FontWeight.w600,
-          color: textDark,
+          color: white,
         ),
       ),
       cardTheme: CardThemeData(
-        color: white,
+        color: cardDark,
         elevation: 0,
         shadowColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
-          side: BorderSide(color: Colors.grey.shade100),
+          side: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
         ),
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       ),
@@ -92,8 +94,8 @@ class AppTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: primaryDark,
-          side: const BorderSide(color: primaryDark, width: 1.5),
+          foregroundColor: primaryLight,
+          side: const BorderSide(color: primaryLight, width: 1.5),
           padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 18),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
@@ -103,7 +105,7 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: darkGreenBg,
+        fillColor: const Color(0xFF1A4028),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide(color: primaryLight.withValues(alpha: 0.25)),
@@ -137,11 +139,69 @@ class AppTheme {
         elevation: 4,
       ),
       bottomNavigationBarTheme: BottomNavigationBarThemeData(
-        backgroundColor: white,
-        selectedItemColor: primaryDark,
-        unselectedItemColor: textLight,
+        backgroundColor: const Color(0xFF0F3320),
+        selectedItemColor: primaryLight,
+        unselectedItemColor: Colors.white.withValues(alpha: 0.5),
         type: BottomNavigationBarType.fixed,
         elevation: 0,
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: const Color(0xFF0F3320),
+        indicatorColor: primaryDark.withValues(alpha: 0.3),
+        iconTheme: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return const IconThemeData(color: primaryLight, size: 24);
+          }
+          return IconThemeData(
+            color: Colors.white.withValues(alpha: 0.5),
+            size: 24,
+          );
+        }),
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return sora(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: primaryLight,
+            );
+          }
+          return sora(
+            fontSize: 12,
+            color: Colors.white.withValues(alpha: 0.5),
+          );
+        }),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: cardDark,
+        titleTextStyle: sora(
+          fontSize: 20,
+          fontWeight: FontWeight.w700,
+          color: white,
+        ),
+        contentTextStyle: sora(fontSize: 14, color: Colors.white70),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: cardDark,
+        contentTextStyle: sora(color: white),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: cardDark,
+        surfaceTintColor: Colors.transparent,
+        textStyle: sora(color: white),
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: cardDark,
+        surfaceTintColor: Colors.transparent,
+      ),
+      dividerTheme: DividerThemeData(
+        color: Colors.white.withValues(alpha: 0.1),
+        thickness: 1,
+      ),
+      listTileTheme: ListTileThemeData(
+        textColor: white,
+        subtitleTextStyle: sora(fontSize: 13, color: Colors.white70),
       ),
     );
   }
@@ -257,10 +317,9 @@ class AppTheme {
   }
 
   static TextTheme _buildTextTheme(Brightness brightness) {
-    final Color textColor =
-        brightness == Brightness.light ? textDark : white;
+    final Color textColor = white;
     final Color secondaryTextColor =
-        brightness == Brightness.light ? textLight : primaryLight;
+        brightness == Brightness.light ? Colors.white70 : primaryLight;
 
     return TextTheme(
       displayLarge: sora(

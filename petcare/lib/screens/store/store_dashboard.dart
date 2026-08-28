@@ -9,6 +9,7 @@ import '../../widgets/shared_widgets.dart';
 import '../../theme/app_theme.dart';
 import 'add_service_screen.dart';
 import '../owner/notification_screen.dart';
+import 'manage_products_screen.dart';
 import '../shared/change_password_screen.dart';
 import '../shared/contact_screen.dart';
 
@@ -26,6 +27,8 @@ class _StoreDashboardState extends State<StoreDashboard> {
   Widget build(BuildContext context) {
     final screens = [
       const _ServicesTab(),
+      const _ProductsTab(),
+      const _OrdersTab(),
       const _BookingsTab(),
       const _StatsTab(),
       const _ProfileTab(),
@@ -33,16 +36,7 @@ class _StoreDashboardState extends State<StoreDashboard> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text('🏪 '),
-            Text(
-              'PawfectCare Store',
-              style: GoogleFonts.poppins(fontWeight: FontWeight.bold),
-            ),
-          ],
-        ),
+        title: const PawfectCareAppBarLogo(),
         actions: [
           IconButton(
             icon: const Icon(Icons.notifications_none),
@@ -63,10 +57,17 @@ class _StoreDashboardState extends State<StoreDashboard> {
         currentIndex: _currentTab,
         onTap: (i) => setState(() => _currentTab = i),
         type: BottomNavigationBarType.fixed,
+        backgroundColor: const Color(0xFF0F3320),
+        selectedItemColor: AppTheme.primaryLight,
+        unselectedItemColor: Colors.white.withValues(alpha: 0.5),
         items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.store), label: 'Services'),
-          BottomNavigationBarItem(icon: Icon(Icons.calendar_month), label: 'Bookings'),
-          BottomNavigationBarItem(icon: Icon(Icons.analytics), label: 'Stats'),
+          BottomNavigationBarItem(icon: Icon(Icons.build), label: 'Services'),
+          BottomNavigationBarItem(icon: Icon(Icons.shopping_bag), label: 'Products'),
+          BottomNavigationBarItem(icon: Icon(Icons.receipt_long), label: 'Orders'),
+          BottomNavigationBarItem(
+              icon: Icon(Icons.calendar_month), label: 'Bookings'),
+          BottomNavigationBarItem(
+              icon: Icon(Icons.analytics), label: 'Stats'),
           BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Profile'),
         ],
       ),
@@ -165,12 +166,12 @@ class _ServiceCard extends StatelessWidget {
               width: 48,
               height: 48,
               decoration: BoxDecoration(
-                color: AppTheme.primaryDark.withValues(alpha: 0.1),
+                color: AppTheme.primaryLight.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Icon(
                 _iconForCategory(service.category),
-                color: AppTheme.primaryDark,
+                color: AppTheme.primaryLight,
               ),
             ),
             const SizedBox(width: 16),
@@ -183,6 +184,7 @@ class _ServiceCard extends StatelessWidget {
                     style: GoogleFonts.poppins(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
+                      color: AppTheme.white,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -190,7 +192,7 @@ class _ServiceCard extends StatelessWidget {
                     service.category,
                     style: GoogleFonts.poppins(
                       fontSize: 12,
-                      color: AppTheme.primaryDark,
+                      color: AppTheme.primaryLight,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -200,7 +202,7 @@ class _ServiceCard extends StatelessWidget {
                       service.description,
                       style: GoogleFonts.poppins(
                         fontSize: 12,
-                        color: Theme.of(context).textTheme.bodySmall?.color,
+                        color: Colors.white70,
                       ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -214,12 +216,198 @@ class _ServiceCard extends StatelessWidget {
               style: GoogleFonts.poppins(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: AppTheme.primaryDark,
+                color: AppTheme.primaryLight,
               ),
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+// ═════════════════════════════════════════════════════════════════════
+// TAB: Products
+// ═════════════════════════════════════════════════════════════════════
+class _ProductsTab extends StatelessWidget {
+  const _ProductsTab();
+
+  IconData _iconForCategory(String category) {
+    switch (category.toLowerCase()) {
+      case 'food': return Icons.restaurant;
+      case 'grooming': return Icons.content_cut;
+      case 'toys': return Icons.sports_esports;
+      case 'health': return Icons.health_and_safety;
+      case 'accessories': return Icons.watch;
+      default: return Icons.shopping_bag;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final userId = context.read<AuthService>().currentUser?.uid ?? '';
+    return StreamBuilder<List<Product>>(
+      stream: FirestoreService().watchProductsForStore(userId),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        final products = snapshot.data ?? [];
+        return Column(
+          children: [
+            SectionHeader(
+              title: 'Products (${products.length})',
+              actionText: '+ Add',
+              onAction: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const ManageProductsScreen(),
+                ),
+              ),
+            ),
+            if (products.isEmpty)
+              const EmptyState(
+                icon: Icons.shopping_bag_outlined,
+                title: 'No products yet',
+                subtitle: 'Add pet supplies, toys, food, or health products',
+                actionText: 'Add Product',
+              )
+            else
+              Expanded(
+                child: ListView.builder(
+                  padding: const EdgeInsets.only(bottom: 80),
+                  itemCount: products.length,
+                  itemBuilder: (context, index) {
+                    final product = products[index];
+                    return Card(
+                      child: ListTile(
+                        leading: CircleAvatar(
+                          backgroundColor: AppTheme.primaryLight.withValues(alpha: 0.15),
+                          child: Icon(
+                            _iconForCategory(product.category),
+                            color: AppTheme.primaryLight,
+                          ),
+                        ),
+                        title: Text(
+                          product.name,
+                          style: GoogleFonts.poppins(fontWeight: FontWeight.w500),
+                        ),
+                        subtitle: Text(
+                          '\$${product.price.toStringAsFixed(2)} · ${product.category} · Stock: ${product.stock}',
+                          style: GoogleFonts.poppins(fontSize: 12, color: Colors.white70),
+                        ),
+                        trailing: Icon(
+                          product.isAvailable ? Icons.check_circle : Icons.cancel,
+                          color: product.isAvailable ? AppTheme.primaryLight : Colors.red,
+                          size: 20,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+// ═════════════════════════════════════════════════════════════════════
+// TAB: Orders
+// ═════════════════════════════════════════════════════════════════════
+class _OrdersTab extends StatelessWidget {
+  const _OrdersTab();
+
+  @override
+  Widget build(BuildContext context) {
+    final userId = context.read<AuthService>().currentUser?.uid ?? '';
+    final firestore = FirestoreService();
+
+    return StreamBuilder<List<ProductPurchase>>(
+      stream: firestore.watchPurchasesForStore(userId),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        final orders = snapshot.data ?? [];
+        if (orders.isEmpty) {
+          return const EmptyState(
+            icon: Icons.receipt_long_outlined,
+            title: 'No orders yet',
+            subtitle: 'Product orders will appear here',
+          );
+        }
+        orders.sort((a, b) => (b.createdAt ?? DateTime(0)).compareTo(a.createdAt ?? DateTime(0)));
+        return Column(
+          children: [
+            SectionHeader(title: 'Orders (${orders.length})'),
+            Expanded(
+              child: ListView.builder(
+                padding: const EdgeInsets.only(bottom: 80),
+                itemCount: orders.length,
+                itemBuilder: (context, index) {
+                  final order = orders[index];
+                  final statusColor = order.status == 'confirmed'
+                      ? AppTheme.primaryLight
+                      : order.status == 'cancelled'
+                          ? Colors.red
+                          : Colors.orange;
+                  return Card(
+                    child: ListTile(
+                      contentPadding: const EdgeInsets.all(16),
+                      leading: CircleAvatar(
+                        backgroundColor: statusColor.withValues(alpha: 0.15),
+                        child: Icon(Icons.shopping_bag, color: statusColor),
+                      ),
+                      title: Text(
+                        '${order.productName} (x${order.quantity})',
+                        style: GoogleFonts.poppins(fontWeight: FontWeight.w500),
+                      ),
+                      subtitle: Text(
+                        'By: ${order.buyerName} · \$${(order.productPrice * order.quantity).toStringAsFixed(2)}\nStatus: ${order.status}',
+                        style: GoogleFonts.poppins(fontSize: 12, color: Colors.white70),
+                      ),
+                      isThreeLine: true,
+                      trailing: order.status == 'pending'
+                          ? PopupMenuButton<String>(
+                              onSelected: (status) async {
+                                await firestore.updateProductPurchaseStatus(
+                                  order.purchaseId,
+                                  status,
+                                );
+                                await firestore.addNotification(
+                                  userId: order.buyerId,
+                                  sourceId: userId,
+                                  title: 'Order $status',
+                                  body: 'Your order for ${order.productName} has been $status.',
+                                );
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text('Order $status.')),
+                                  );
+                                }
+                              },
+                              itemBuilder: (_) => const [
+                                PopupMenuItem(value: 'confirmed', child: Text('Confirm')),
+                                PopupMenuItem(value: 'cancelled', child: Text('Decline')),
+                              ],
+                            )
+                          : Text(
+                              order.status,
+                              style: AppTheme.sora(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                                color: statusColor,
+                              ),
+                            ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }
@@ -248,7 +436,8 @@ class _BookingsTab extends StatelessWidget {
           return const EmptyState(
             icon: Icons.calendar_month_outlined,
             title: 'No Bookings Yet',
-            subtitle: 'When pet owners book your services, they will appear here',
+            subtitle:
+                'When pet owners book your services, they will appear here',
           );
         }
 
@@ -288,7 +477,7 @@ class _BookingCard extends StatelessWidget {
   Color _statusColor(String status) {
     switch (status.toLowerCase()) {
       case 'confirmed':
-        return AppTheme.primaryDark;
+        return AppTheme.primaryLight;
       case 'pending':
         return Colors.orange;
       case 'cancelled':
@@ -311,12 +500,12 @@ class _BookingCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: AppTheme.primaryDark.withValues(alpha: 0.1),
+                    color: AppTheme.primaryLight.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: const Icon(
                     Icons.pets,
-                    color: AppTheme.primaryDark,
+                    color: AppTheme.primaryLight,
                     size: 24,
                   ),
                 ),
@@ -330,13 +519,14 @@ class _BookingCard extends StatelessWidget {
                         style: GoogleFonts.poppins(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
+                          color: AppTheme.white,
                         ),
                       ),
                       Text(
                         booking.serviceName,
                         style: GoogleFonts.poppins(
                           fontSize: 13,
-                          color: AppTheme.primaryDark,
+                          color: AppTheme.primaryLight,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -344,9 +534,10 @@ class _BookingCard extends StatelessWidget {
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: _statusColor(booking.status).withValues(alpha: 0.1),
+                    color: _statusColor(booking.status).withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
@@ -363,23 +554,26 @@ class _BookingCard extends StatelessWidget {
             const SizedBox(height: 12),
             Row(
               children: [
-                const Icon(Icons.calendar_today, size: 16, color: AppTheme.textLight),
+                const Icon(Icons.calendar_today,
+                    size: 16, color: Colors.white70),
                 const SizedBox(width: 6),
                 Text(
                   '${booking.preferredDate.day}/${booking.preferredDate.month}/${booking.preferredDate.year}',
                   style: GoogleFonts.poppins(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
+                    color: AppTheme.white,
                   ),
                 ),
                 const SizedBox(width: 16),
-                const Icon(Icons.attach_money, size: 16, color: AppTheme.textLight),
+                const Icon(Icons.attach_money,
+                    size: 16, color: Colors.white70),
                 Text(
                   '\$${booking.servicePrice.toStringAsFixed(2)}',
                   style: GoogleFonts.poppins(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
-                    color: AppTheme.primaryDark,
+                    color: AppTheme.primaryLight,
                   ),
                 ),
               ],
@@ -390,7 +584,7 @@ class _BookingCard extends StatelessWidget {
                 booking.notes,
                 style: GoogleFonts.poppins(
                   fontSize: 12,
-                  color: AppTheme.textLight,
+                  color: Colors.white70,
                 ),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
@@ -409,7 +603,8 @@ class _BookingCard extends StatelessWidget {
                         );
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Booking declined.')),
+                            const SnackBar(
+                                content: Text('Booking declined.')),
                           );
                         }
                       },
@@ -433,7 +628,8 @@ class _BookingCard extends StatelessWidget {
                         );
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Booking confirmed! ✅')),
+                            const SnackBar(
+                                content: Text('Booking confirmed! ✅')),
                           );
                         }
                       },
@@ -494,7 +690,7 @@ class _StatsTab extends StatelessWidget {
                   icon: Icons.store,
                   label: 'Total Services',
                   value: '${services.length}',
-                  color: AppTheme.primaryDark,
+                  color: AppTheme.primaryLight,
                 ),
                 StatCard(
                   icon: Icons.attach_money,
@@ -502,19 +698,20 @@ class _StatsTab extends StatelessWidget {
                   value: services.isEmpty
                       ? '\$0'
                       : '\$${(services.fold<double>(0, (sum, s) => sum + s.price) / services.length).toStringAsFixed(0)}',
-                  color: AppTheme.primaryDark,
+                  color: AppTheme.primaryLight,
                 ),
                 StatCard(
                   icon: Icons.category,
                   label: 'Categories',
-                  value: '${services.map((s) => s.category).toSet().length}',
-                  color: AppTheme.primaryDark,
+                  value:
+                      '${services.map((s) => s.category).toSet().length}',
+                  color: AppTheme.primaryLight,
                 ),
                 StatCard(
                   icon: Icons.star,
                   label: 'Premium',
                   value: '${services.where((s) => s.price > 50).length}',
-                  color: AppTheme.primaryDark,
+                  color: AppTheme.primaryLight,
                 ),
               ],
             ),
@@ -531,20 +728,22 @@ class _StatsTab extends StatelessWidget {
                 (entry) => Card(
                   child: ListTile(
                     leading: CircleAvatar(
-                      backgroundColor: AppTheme.primaryDark.withValues(
-                        alpha: 0.1,
-                      ),
+                      backgroundColor:
+                          AppTheme.primaryLight.withValues(alpha: 0.15),
                       child: Text(
                         '${entry.value}',
                         style: GoogleFonts.poppins(
                           fontWeight: FontWeight.bold,
-                          color: AppTheme.primaryDark,
+                          color: AppTheme.primaryLight,
                         ),
                       ),
                     ),
                     title: Text(
                       entry.key,
-                      style: GoogleFonts.poppins(fontWeight: FontWeight.w500),
+                      style: GoogleFonts.poppins(
+                        fontWeight: FontWeight.w500,
+                        color: AppTheme.white,
+                      ),
                     ),
                   ),
                 ),
@@ -588,7 +787,8 @@ class _ProfileTab extends StatelessWidget {
               child: CircleAvatar(
                 radius: 40,
                 backgroundColor: AppTheme.primaryDark,
-                child: Icon(Icons.store, size: 40, color: AppTheme.white),
+                child:
+                    Icon(Icons.store, size: 40, color: AppTheme.white),
               ),
             ),
             const SizedBox(height: 16),
@@ -600,16 +800,14 @@ class _ProfileTab extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               auth.currentUser?.email ?? '',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Theme.of(context).textTheme.bodySmall?.color,
-              ),
+              style: AppTheme.sora(fontSize: 14, color: Colors.white70),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 4),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
               decoration: BoxDecoration(
-                color: AppTheme.primaryDark.withValues(alpha: 0.1),
+                color: AppTheme.primaryLight.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Text(
@@ -617,7 +815,7 @@ class _ProfileTab extends StatelessWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
-                  color: AppTheme.primaryDark,
+                  color: AppTheme.primaryLight,
                 ),
               ),
             ),
@@ -643,7 +841,8 @@ class _ProfileTab extends StatelessWidget {
 
             OutlinedButton.icon(
               onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const ChangePasswordScreen()),
+                MaterialPageRoute(
+                    builder: (_) => const ChangePasswordScreen()),
               ),
               icon: const Icon(Icons.lock_reset_outlined),
               label: const Text('Change password'),
@@ -683,14 +882,18 @@ class _ProfileTab extends StatelessWidget {
   Widget _profileTile(IconData icon, String label, String value) {
     return Card(
       child: ListTile(
-        leading: Icon(icon, color: AppTheme.primaryDark),
+        leading: Icon(icon, color: AppTheme.primaryLight),
         title: Text(
           label,
-          style: GoogleFonts.poppins(fontSize: 12, color: Colors.grey),
+          style: GoogleFonts.poppins(fontSize: 12, color: Colors.white70),
         ),
         subtitle: Text(
           value,
-          style: GoogleFonts.poppins(fontSize: 15, fontWeight: FontWeight.w500),
+          style: GoogleFonts.poppins(
+            fontSize: 15,
+            fontWeight: FontWeight.w500,
+            color: AppTheme.white,
+          ),
         ),
       ),
     );

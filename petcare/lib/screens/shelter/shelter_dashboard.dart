@@ -9,6 +9,7 @@ import '../../theme/app_theme.dart';
 import 'add_listing_screen.dart';
 import 'adoption_requests_screen.dart';
 import 'success_stories_screen.dart';
+import 'donation_appeals_screen.dart';
 import '../owner/notification_screen.dart';
 import '../shared/change_password_screen.dart';
 import '../shared/contact_screen.dart';
@@ -37,16 +38,7 @@ class _ShelterDashboardState extends State<ShelterDashboard> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text('🏠 '),
-            Text(
-              'PawfectCare Shelter',
-              style: AppTheme.sora(fontWeight: FontWeight.bold),
-            ),
-          ],
-        ),
+        title: const PawfectCareAppBarLogo(),
         actions: [
           IconButton(
             icon: const Icon(Icons.notifications_none),
@@ -126,7 +118,7 @@ class _OverviewTab extends StatelessWidget {
           children: [
             Text(
               'Welcome back,',
-              style: AppTheme.sora(fontSize: 14, color: AppTheme.textLight),
+              style: AppTheme.sora(fontSize: 14, color: Colors.white70),
             ),
             const SizedBox(height: 3),
             Text(
@@ -154,7 +146,7 @@ class _OverviewTab extends StatelessWidget {
                     icon: Icons.favorite_outline,
                     value: '$adopted',
                     label: 'Adopted',
-                    color: const Color(0xFF3676B8),
+                    color: const Color(0xFF5B9BD5),
                   ),
                 ),
               ],
@@ -174,10 +166,20 @@ class _OverviewTab extends StatelessWidget {
             const SizedBox(height: 20),
             OutlinedButton.icon(
               onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const SuccessStoriesScreen()),
+                MaterialPageRoute(
+                    builder: (_) => const SuccessStoriesScreen()),
               ),
               icon: const Icon(Icons.celebration_outlined),
               label: const Text('View success stories'),
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                    builder: (_) => const DonationAppealsScreen()),
+              ),
+              icon: const Icon(Icons.volunteer_activism_outlined),
+              label: const Text('Manage donation appeals'),
             ),
           ],
         );
@@ -257,7 +259,7 @@ class _MetricTile extends StatelessWidget {
     required this.icon,
     required this.value,
     required this.label,
-    this.color = AppTheme.primaryDark,
+    this.color = AppTheme.primaryLight,
   });
   final IconData icon;
   final String value;
@@ -268,7 +270,7 @@ class _MetricTile extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
-      color: AppTheme.darkGreenBg,
+      color: AppTheme.cardDark,
       borderRadius: BorderRadius.circular(18),
       border: Border.all(
         color: AppTheme.primaryLight.withValues(alpha: 0.15),
@@ -293,7 +295,7 @@ class _MetricTile extends StatelessWidget {
               label,
               style: AppTheme.sora(
                 fontSize: 11,
-                color: AppTheme.primaryLight.withValues(alpha: 0.7),
+                color: Colors.white70,
               ),
             ),
           ],
@@ -311,7 +313,7 @@ class _EmptyListingCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(18),
     decoration: BoxDecoration(
-      color: AppTheme.darkGreenBg,
+      color: AppTheme.cardDark,
       borderRadius: BorderRadius.circular(18),
       border: Border.all(
         color: AppTheme.primaryLight.withValues(alpha: 0.15),
@@ -330,7 +332,7 @@ class _EmptyListingCard extends StatelessWidget {
             'Start by adding a pet looking for a home.',
             style: AppTheme.sora(
               fontSize: 13,
-              color: AppTheme.primaryLight.withValues(alpha: 0.7),
+              color: Colors.white70,
             ),
           ),
         ),
@@ -420,7 +422,9 @@ class _ListingCard extends StatelessWidget {
               ),
               child: Icon(
                 Icons.pets,
-                color: listing.isAdopted ? Colors.grey : AppTheme.primaryDark,
+                color: listing.isAdopted
+                    ? Colors.grey
+                    : AppTheme.primaryLight,
                 size: 28,
               ),
             ),
@@ -440,13 +444,15 @@ class _ListingCard extends StatelessWidget {
                   if (listing.gender.isNotEmpty || listing.age > 0)
                     Text(
                       [if (listing.gender.isNotEmpty) listing.gender, if (listing.age > 0) '${listing.age} yrs'].join(' · '),
-                      style: AppTheme.sora(fontSize: 12, color: AppTheme.textLight),
+                      style: AppTheme.sora(
+                          fontSize: 12, color: Colors.white70),
                     ),
                   if (listing.healthStatus.isNotEmpty) ...[
                     const SizedBox(height: 2),
                     Text(
                       listing.healthStatus,
-                      style: AppTheme.sora(fontSize: 11, color: AppTheme.primaryDark),
+                      style: AppTheme.sora(
+                          fontSize: 11, color: AppTheme.primaryLight),
                     ),
                   ],
                   const SizedBox(height: 4),
@@ -458,7 +464,7 @@ class _ListingCard extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: listing.isAdopted
                           ? Colors.grey.withValues(alpha: 0.15)
-                          : AppTheme.primaryDark.withValues(alpha: 0.1),
+                          : AppTheme.primaryLight.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
@@ -467,8 +473,8 @@ class _ListingCard extends StatelessWidget {
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
                         color: listing.isAdopted
-                            ? Colors.grey.shade600
-                            : AppTheme.primaryDark,
+                            ? Colors.white70
+                            : AppTheme.primaryLight,
                       ),
                     ),
                   ),
@@ -537,9 +543,11 @@ class _ListingCard extends StatelessWidget {
                   value: 'delete',
                   child: Row(
                     children: [
-                      Icon(Icons.delete_outline, size: 20, color: Colors.red),
+                      Icon(Icons.delete_outline,
+                          size: 20, color: Colors.red),
                       SizedBox(width: 8),
-                      Text('Delete', style: TextStyle(color: Colors.red)),
+                      Text('Delete',
+                          style: TextStyle(color: Colors.red)),
                     ],
                   ),
                 ),
@@ -602,12 +610,13 @@ class _AvailableTab extends StatelessWidget {
                               fontWeight: FontWeight.w600,
                             ),
                           ),
-                          if (listing.gender.isNotEmpty || listing.age > 0)
+                          if (listing.gender.isNotEmpty ||
+                              listing.age > 0)
                             Text(
                               [if (listing.gender.isNotEmpty) listing.gender, if (listing.age > 0) '${listing.age} yrs'].join(' · '),
                               style: AppTheme.sora(
                                 fontSize: 12,
-                                color: AppTheme.textLight,
+                                color: Colors.white70,
                               ),
                             ),
                           if (listing.healthStatus.isNotEmpty)
@@ -615,7 +624,7 @@ class _AvailableTab extends StatelessWidget {
                               listing.healthStatus,
                               style: AppTheme.sora(
                                 fontSize: 12,
-                                color: AppTheme.primaryDark,
+                                color: AppTheme.primaryLight,
                               ),
                             ),
                           const SizedBox(height: 4),
@@ -623,9 +632,7 @@ class _AvailableTab extends StatelessWidget {
                             'Looking for a forever home 💚',
                             style: AppTheme.sora(
                               fontSize: 13,
-                              color: Theme.of(
-                                context,
-                              ).textTheme.bodySmall?.color,
+                              color: Colors.white70,
                             ),
                           ),
                         ],
@@ -712,16 +719,14 @@ class _ProfileTab extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               auth.currentUser?.email ?? '',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Theme.of(context).textTheme.bodySmall?.color,
-              ),
+              style: AppTheme.sora(fontSize: 14, color: Colors.white70),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 4),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
               decoration: BoxDecoration(
-                color: AppTheme.primaryDark.withValues(alpha: 0.1),
+                color: AppTheme.primaryLight.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Text(
@@ -729,7 +734,7 @@ class _ProfileTab extends StatelessWidget {
                 style: AppTheme.sora(
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
-                  color: AppTheme.primaryDark,
+                  color: AppTheme.primaryLight,
                 ),
               ),
             ),
@@ -755,7 +760,8 @@ class _ProfileTab extends StatelessWidget {
 
             OutlinedButton.icon(
               onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const ChangePasswordScreen()),
+                MaterialPageRoute(
+                    builder: (_) => const ChangePasswordScreen()),
               ),
               icon: const Icon(Icons.lock_reset_outlined),
               label: const Text('Change password'),
@@ -795,10 +801,10 @@ class _ProfileTab extends StatelessWidget {
   Widget _profileTile(IconData icon, String label, String value) {
     return Card(
       child: ListTile(
-        leading: Icon(icon, color: AppTheme.primaryDark),
+        leading: Icon(icon, color: AppTheme.primaryLight),
         title: Text(
           label,
-          style: AppTheme.sora(fontSize: 12, color: Colors.grey),
+          style: AppTheme.sora(fontSize: 12, color: Colors.white70),
         ),
         subtitle: Text(
           value,

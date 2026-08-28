@@ -30,6 +30,39 @@ class PawfectLogo extends StatelessWidget {
   }
 }
 
+// ── AppBar Logo with iconLight + text ────────────────────────────────
+class PawfectCareAppBarLogo extends StatelessWidget {
+  const PawfectCareAppBarLogo({super.key, this.iconSize = 32});
+  final double iconSize;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Image.asset(
+          'lib/assets/images/logo/iconLight.png',
+          height: iconSize,
+          width: iconSize,
+          errorBuilder: (_, _, _) => Icon(
+            Icons.pets,
+            size: iconSize,
+            color: AppTheme.primaryLight,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Text(
+          'PawFect Care',
+          style: AppTheme.sora(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 // ── Primary CTA Button ──────────────────────────────────────────────
 class PrimaryButton extends StatelessWidget {
   const PrimaryButton({
@@ -173,7 +206,7 @@ class PetCareTextField extends StatelessWidget {
             : null,
         suffixIcon: suffixIcon,
         filled: true,
-        fillColor: AppTheme.darkGreenBg,
+        fillColor: const Color(0xFF1A4028),
         labelStyle: GoogleFonts.sora(
           color: AppTheme.primaryLight.withValues(alpha: 0.8),
           fontSize: 14,
@@ -289,7 +322,7 @@ class StatCard extends StatelessWidget {
                 style: GoogleFonts.sora(
                   fontSize: 22,
                   fontWeight: FontWeight.bold,
-                  color: cardColor,
+                  color: AppTheme.white,
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -300,7 +333,7 @@ class StatCard extends StatelessWidget {
                   label,
                   style: GoogleFonts.sora(
                     fontSize: 11,
-                    color: Theme.of(context).textTheme.bodySmall?.color,
+                    color: Colors.white70,
                   ),
                   textAlign: TextAlign.center,
                   maxLines: 1,
@@ -346,7 +379,7 @@ class EmptyState extends StatelessWidget {
                 color: AppTheme.primaryLight.withValues(alpha: 0.15),
                 shape: BoxShape.circle,
               ),
-              child: Icon(icon, size: 56, color: AppTheme.primaryDark),
+              child: Icon(icon, size: 56, color: AppTheme.primaryLight),
             ),
             const SizedBox(height: 20),
             Text(
@@ -354,13 +387,17 @@ class EmptyState extends StatelessWidget {
               style: GoogleFonts.sora(
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
+                color: AppTheme.white,
               ),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 8),
             Text(
               subtitle,
-              style: GoogleFonts.sora(fontSize: 14, color: AppTheme.textLight),
+              style: GoogleFonts.sora(
+                fontSize: 14,
+                color: Colors.white70,
+              ),
               textAlign: TextAlign.center,
             ),
             if (actionText != null && onAction != null) ...[
@@ -396,7 +433,11 @@ class SectionHeader extends StatelessWidget {
         children: [
           Text(
             title,
-            style: GoogleFonts.sora(fontSize: 18, fontWeight: FontWeight.w700),
+            style: GoogleFonts.sora(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: AppTheme.white,
+            ),
           ),
           if (actionText != null && onAction != null)
             TextButton(
@@ -405,7 +446,7 @@ class SectionHeader extends StatelessWidget {
                 actionText!,
                 style: GoogleFonts.sora(
                   fontWeight: FontWeight.w600,
-                  color: AppTheme.primaryDark,
+                  color: AppTheme.primaryLight,
                 ),
               ),
             ),

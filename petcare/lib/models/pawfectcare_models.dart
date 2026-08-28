@@ -528,6 +528,397 @@ class SuccessStory {
   }
 }
 
+class BlogArticle {
+  const BlogArticle({
+    required this.articleId,
+    required this.authorId,
+    required this.authorRole,
+    required this.title,
+    required this.category,
+    required this.intro,
+    required this.sections,
+    this.imageUrl = '',
+    this.status = 'draft',
+    this.createdAt,
+    this.updatedAt,
+  });
+
+  final String articleId;
+  final String authorId;
+  final String authorRole;
+  final String title;
+  final String category;
+  final String intro;
+  final List<Map<String, String>> sections; // [{"heading": ..., "body": ...}]
+  final String imageUrl;
+  final String status; // draft, published, archived
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
+
+  factory BlogArticle.fromMap(Map<String, dynamic> map) {
+    final rawSections = map['sections'] as List<dynamic>?;
+    final sections = rawSections?.map((s) => Map<String, String>.from(s as Map)).toList() ?? [];
+    return BlogArticle(
+      articleId: map['articleId'] as String? ?? '',
+      authorId: map['authorId'] as String? ?? '',
+      authorRole: map['authorRole'] as String? ?? '',
+      title: map['title'] as String? ?? '',
+      category: map['category'] as String? ?? '',
+      intro: map['intro'] as String? ?? '',
+      sections: sections,
+      imageUrl: map['imageUrl'] as String? ?? '',
+      status: map['status'] as String? ?? 'draft',
+      createdAt: _nullableDateTimeFromMap(map['createdAt']),
+      updatedAt: _nullableDateTimeFromMap(map['updatedAt']),
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'articleId': articleId,
+      'authorId': authorId,
+      'authorRole': authorRole,
+      'title': title,
+      'category': category,
+      'intro': intro,
+      'sections': sections,
+      'imageUrl': imageUrl,
+      'status': status,
+      'createdAt': createdAt,
+      'updatedAt': updatedAt,
+    };
+  }
+}
+
+class AppointmentStats {
+  const AppointmentStats({
+    required this.total,
+    required this.pending,
+    required this.confirmed,
+    required this.completed,
+    required this.cancelled,
+    required this.revenue,
+  });
+
+  final int total;
+  final int pending;
+  final int confirmed;
+  final int completed;
+  final int cancelled;
+  final double revenue;
+
+  factory AppointmentStats.fromAppointments(List<Appointment> appointments) {
+    int pending = 0;
+    int confirmed = 0;
+    int completed = 0;
+    int cancelled = 0;
+    double revenue = 0;
+    for (final a in appointments) {
+      switch (a.status.toLowerCase()) {
+        case 'pending': pending++; break;
+        case 'confirmed': confirmed++; break;
+        case 'completed': completed++; break;
+        case 'cancelled': cancelled++; break;
+      }
+    }
+    return AppointmentStats(
+      total: appointments.length,
+      pending: pending,
+      confirmed: confirmed,
+      completed: completed,
+      cancelled: cancelled,
+      revenue: revenue,
+    );
+  }
+}
+
+class NotificationItem {
+  const NotificationItem({
+    required this.id,
+    required this.userId,
+    required this.title,
+    required this.body,
+    this.sourceId,
+    this.isRead = false,
+    this.createdAt,
+  });
+
+  final String id;
+  final String userId;
+  final String title;
+  final String body;
+  final String? sourceId;
+  final bool isRead;
+  final DateTime? createdAt;
+
+  factory NotificationItem.fromMap(String id, Map<String, dynamic> map) {
+    return NotificationItem(
+      id: id,
+      userId: map['userId'] as String? ?? '',
+      title: map['title'] as String? ?? '',
+      body: map['body'] as String? ?? '',
+      sourceId: map['sourceId'] as String?,
+      isRead: map['isRead'] as bool? ?? false,
+      createdAt: _nullableDateTimeFromMap(map['createdAt']),
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'userId': userId,
+      'title': title,
+      'body': body,
+      if (sourceId != null) 'sourceId': sourceId,
+      'isRead': isRead,
+      'createdAt': createdAt,
+    };
+  }
+}
+
+class AdoptionRequestWithDetails {
+  const AdoptionRequestWithDetails({
+    required this.request,
+    required this.petType,
+    required this.ownerName,
+  });
+
+  final AdoptionRequest request;
+  final String petType;
+  final String ownerName;
+}
+
+class Product {
+  const Product({
+    required this.productId,
+    required this.storeOwnerId,
+    required this.name,
+    required this.description,
+    required this.price,
+    required this.category,
+    this.imageUrl = '',
+    this.stock = 0,
+    this.isAvailable = true,
+    this.clickCount = 0,
+    this.createdAt,
+  });
+
+  final String productId;
+  final String storeOwnerId;
+  final String name;
+  final String description;
+  final double price;
+  final String category;
+  final String imageUrl;
+  final int stock;
+  final bool isAvailable;
+  final int clickCount;
+  final DateTime? createdAt;
+
+  factory Product.fromMap(Map<String, dynamic> map) {
+    return Product(
+      productId: map['productId'] as String? ?? '',
+      storeOwnerId: map['storeOwnerId'] as String? ?? '',
+      name: map['name'] as String? ?? '',
+      description: map['description'] as String? ?? '',
+      price: (map['price'] as num?)?.toDouble() ?? 0.0,
+      category: map['category'] as String? ?? 'General',
+      imageUrl: map['imageUrl'] as String? ?? '',
+      stock: (map['stock'] as num?)?.toInt() ?? 0,
+      isAvailable: map['isAvailable'] as bool? ?? true,
+      clickCount: (map['clickCount'] as num?)?.toInt() ?? 0,
+      createdAt: _nullableDateTimeFromMap(map['createdAt']),
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'productId': productId,
+      'storeOwnerId': storeOwnerId,
+      'name': name,
+      'description': description,
+      'price': price,
+      'category': category,
+      'imageUrl': imageUrl,
+      'stock': stock,
+      'isAvailable': isAvailable,
+      'clickCount': clickCount,
+      'createdAt': createdAt,
+    };
+  }
+}
+
+class ProductPurchase {
+  const ProductPurchase({
+    required this.purchaseId,
+    required this.productId,
+    required this.productName,
+    required this.productCategory,
+    required this.productPrice,
+    required this.storeOwnerId,
+    required this.buyerId,
+    required this.buyerRole,
+    required this.quantity,
+    this.buyerName = '',
+    this.notes = '',
+    this.status = 'pending',
+    this.createdAt,
+  });
+
+  final String purchaseId;
+  final String productId;
+  final String productName;
+  final String productCategory;
+  final double productPrice;
+  final String storeOwnerId;
+  final String buyerId;
+  final String buyerRole;
+  final int quantity;
+  final String buyerName;
+  final String notes;
+  final String status;
+  final DateTime? createdAt;
+
+  factory ProductPurchase.fromMap(Map<String, dynamic> map) {
+    return ProductPurchase(
+      purchaseId: map['purchaseId'] as String? ?? '',
+      productId: map['productId'] as String? ?? '',
+      productName: map['productName'] as String? ?? '',
+      productCategory: map['productCategory'] as String? ?? '',
+      productPrice: (map['productPrice'] as num?)?.toDouble() ?? 0.0,
+      storeOwnerId: map['storeOwnerId'] as String? ?? '',
+      buyerId: map['buyerId'] as String? ?? '',
+      buyerRole: map['buyerRole'] as String? ?? 'petOwner',
+      quantity: (map['quantity'] as num?)?.toInt() ?? 1,
+      buyerName: map['buyerName'] as String? ?? '',
+      notes: map['notes'] as String? ?? '',
+      status: map['status'] as String? ?? 'pending',
+      createdAt: _nullableDateTimeFromMap(map['createdAt']),
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'purchaseId': purchaseId,
+      'productId': productId,
+      'productName': productName,
+      'productCategory': productCategory,
+      'productPrice': productPrice,
+      'storeOwnerId': storeOwnerId,
+      'buyerId': buyerId,
+      'buyerRole': buyerRole,
+      'quantity': quantity,
+      'buyerName': buyerName,
+      'notes': notes,
+      'status': status,
+      'createdAt': createdAt,
+    };
+  }
+}
+
+class DonationAppeal {
+  const DonationAppeal({
+    required this.appealId,
+    required this.shelterId,
+    required this.shelterName,
+    required this.title,
+    required this.description,
+    required this.category,
+    this.goalAmount = 0,
+    this.currentAmount = 0,
+    this.isUrgent = false,
+    this.imageUrl = '',
+    this.createdAt,
+  });
+
+  final String appealId;
+  final String shelterId;
+  final String shelterName;
+  final String title;
+  final String description;
+  final String category;
+  final double goalAmount;
+  final double currentAmount;
+  final bool isUrgent;
+  final String imageUrl;
+  final DateTime? createdAt;
+
+  factory DonationAppeal.fromMap(Map<String, dynamic> map) {
+    return DonationAppeal(
+      appealId: map['appealId'] as String? ?? '',
+      shelterId: map['shelterId'] as String? ?? '',
+      shelterName: map['shelterName'] as String? ?? '',
+      title: map['title'] as String? ?? '',
+      description: map['description'] as String? ?? '',
+      category: map['category'] as String? ?? 'General',
+      goalAmount: (map['goalAmount'] as num?)?.toDouble() ?? 0.0,
+      currentAmount: (map['currentAmount'] as num?)?.toDouble() ?? 0.0,
+      isUrgent: map['isUrgent'] as bool? ?? false,
+      imageUrl: map['imageUrl'] as String? ?? '',
+      createdAt: _nullableDateTimeFromMap(map['createdAt']),
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'appealId': appealId,
+      'shelterId': shelterId,
+      'shelterName': shelterName,
+      'title': title,
+      'description': description,
+      'category': category,
+      'goalAmount': goalAmount,
+      'currentAmount': currentAmount,
+      'isUrgent': isUrgent,
+      'imageUrl': imageUrl,
+      'createdAt': createdAt,
+    };
+  }
+}
+
+class Donation {
+  const Donation({
+    required this.donationId,
+    required this.appealId,
+    required this.donorId,
+    required this.donorName,
+    required this.amount,
+    this.message = '',
+    this.createdAt,
+  });
+
+  final String donationId;
+  final String appealId;
+  final String donorId;
+  final String donorName;
+  final double amount;
+  final String message;
+  final DateTime? createdAt;
+
+  factory Donation.fromMap(Map<String, dynamic> map) {
+    return Donation(
+      donationId: map['donationId'] as String? ?? '',
+      appealId: map['appealId'] as String? ?? '',
+      donorId: map['donorId'] as String? ?? '',
+      donorName: map['donorName'] as String? ?? '',
+      amount: (map['amount'] as num?)?.toDouble() ?? 0.0,
+      message: map['message'] as String? ?? '',
+      createdAt: _nullableDateTimeFromMap(map['createdAt']),
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'donationId': donationId,
+      'appealId': appealId,
+      'donorId': donorId,
+      'donorName': donorName,
+      'amount': amount,
+      'message': message,
+      'createdAt': createdAt,
+    };
+  }
+}
+
 DateTime _dateTimeFromMap(Object? value) {
   if (value is DateTime) {
     return value;

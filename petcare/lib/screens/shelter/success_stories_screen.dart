@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../models/pawfectcare_models.dart';
 import '../../services/firestore_service.dart';
 import '../../theme/app_theme.dart';
+import '../../services/image_upload_service.dart';
 import 'add_success_story_screen.dart';
 
 class SuccessStoriesScreen extends StatelessWidget {
@@ -53,7 +54,7 @@ class SuccessStoriesScreen extends StatelessWidget {
                     child: const Icon(
                       Icons.pets,
                       size: 56,
-                      color: AppTheme.primaryDark,
+                      color: AppTheme.primaryLight,
                     ),
                   ),
                   const SizedBox(height: 20),
@@ -69,7 +70,7 @@ class SuccessStoriesScreen extends StatelessWidget {
                     'Adoption success stories will appear here\nonce shelters start sharing them.',
                     style: AppTheme.sora(
                       fontSize: 14,
-                      color: AppTheme.textLight,
+                      color: Colors.white70,
                     ),
                     textAlign: TextAlign.center,
                   ),
@@ -112,10 +113,9 @@ class _StoryCard extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: AppTheme.primaryDark.withValues(alpha: 0.1),
                     shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
+                  ),                    child: Icon(
                     Icons.favorite,
-                    color: AppTheme.primaryDark,
+                    color: AppTheme.primaryLight,
                     size: 22,
                   ),
                 ),
@@ -136,7 +136,7 @@ class _StoryCard extends StatelessWidget {
                           'Adopted by ${story.adopterName}',
                           style: AppTheme.sora(
                             fontSize: 13,
-                            color: AppTheme.primaryDark,
+                            color: AppTheme.primaryLight,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -150,7 +150,7 @@ class _StoryCard extends StatelessWidget {
               ClipRRect(
                 borderRadius: BorderRadius.circular(12),
                 child: Image.network(
-                  story.photoUrl,
+                  ImageUploadService.maybeProxy(story.photoUrl),
                   width: double.infinity,
                   height: 180,
                   fit: BoxFit.cover,
@@ -164,7 +164,7 @@ class _StoryCard extends StatelessWidget {
                     child: const Icon(
                       Icons.pets,
                       size: 48,
-                      color: AppTheme.primaryDark,
+                      color: AppTheme.primaryLight,
                     ),
                   ),
                 ),
@@ -177,7 +177,7 @@ class _StoryCard extends StatelessWidget {
                 style: AppTheme.sora(
                   fontSize: 14,
                   height: 1.6,
-                  color: AppTheme.textDark,
+                  color: Colors.white,
                 ),
               ),
             ],
@@ -187,7 +187,7 @@ class _StoryCard extends StatelessWidget {
                 '${story.createdAt!.day}/${story.createdAt!.month}/${story.createdAt!.year}',
                 style: AppTheme.sora(
                   fontSize: 11,
-                  color: AppTheme.textLight,
+                  color: Colors.white70,
                 ),
               ),
             ],

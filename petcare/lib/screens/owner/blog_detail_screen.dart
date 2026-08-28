@@ -34,7 +34,7 @@ class _BlogDetailScreenState extends State<BlogDetailScreen> {
                 tooltip: isBookmarked ? 'Remove bookmark' : 'Bookmark article',
                 icon: Icon(
                   isBookmarked ? Icons.bookmark : Icons.bookmark_border,
-                  color: isBookmarked ? AppTheme.primaryDark : null,
+                  color: isBookmarked ? AppTheme.primaryLight : null,
                 ),
                 onPressed: () async {
                   if (isBookmarked) {
@@ -142,7 +142,7 @@ class _BlogDetailScreenState extends State<BlogDetailScreen> {
                     style: AppTheme.sora(
                       fontSize: 18,
                       fontWeight: FontWeight.w700,
-                      color: AppTheme.primaryDark,
+                      color: AppTheme.primaryLight,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -151,7 +151,7 @@ class _BlogDetailScreenState extends State<BlogDetailScreen> {
                     style: AppTheme.sora(
                       fontSize: 14,
                       height: 1.6,
-                      color: AppTheme.textDark,
+                      color: Colors.white,
                     ),
                   ),
                 ],
@@ -161,17 +161,17 @@ class _BlogDetailScreenState extends State<BlogDetailScreen> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: AppTheme.softGreen,
+              color: AppTheme.cardDark,
               borderRadius: BorderRadius.circular(16),
             ),
             child: Row(
               children: [
-                const Icon(Icons.info_outline, color: AppTheme.primaryDark),
+                const Icon(Icons.info_outline, color: AppTheme.primaryLight),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     'For urgent symptoms, contact a qualified veterinarian rather than relying on online guidance.',
-                    style: AppTheme.sora(fontSize: 12, height: 1.4),
+                    style: AppTheme.sora(fontSize: 12, height: 1.4, color: Colors.white70),
                   ),
                 ),
               ],

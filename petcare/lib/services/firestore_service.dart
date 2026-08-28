@@ -770,6 +770,348 @@ class FirestoreService {
         .map((snapshot) => snapshot.docs.isNotEmpty);
   }
 
+  // ── Blog Articles (scoped to author/admin) ──────────────────────
+  CollectionReference<Map<String, dynamic>> get _blogArticles =>
+      _firestore.collection('blogArticles');
+
+  Future<String> saveBlogArticle(BlogArticle article) async {
+    final id = article.articleId.isEmpty ? _uuid.v4() : article.articleId;
+    final now = DateTime.now();
+    final saved = BlogArticle(
+      articleId: id,
+      authorId: article.authorId,
+      authorRole: article.authorRole,
+      title: article.title,
+      category: article.category,
+      intro: article.intro,
+      sections: article.sections,
+      imageUrl: article.imageUrl,
+      status: article.status,
+      createdAt: article.createdAt ?? now,
+      updatedAt: now,
+    );
+    await _blogArticles.doc(id).set(saved.toMap());
+    return id;
+  }
+
+  Future<void> updateBlogArticleStatus(String articleId, String status) async {
+    await _blogArticles.doc(articleId).update({
+      'status': status,
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  Future<void> deleteBlogArticle(String articleId) async {
+    await _blogArticles.doc(articleId).delete();
+  }
+
+  Stream<List<BlogArticle>> watchPublishedArticles() {
+    return _blogArticles
+        .where('status', isEqualTo: 'published')
+        .snapshots()
+        .map(
+          (snapshot) => snapshot.docs
+              .map((doc) => BlogArticle.fromMap(doc.data()))
+              .toList(),
+        );
+  }
+
+  Stream<List<BlogArticle>> watchAllBlogArticles() {
+    return _blogArticles.snapshots().map(
+      (snapshot) => snapshot.docs
+          .map((doc) => BlogArticle.fromMap(doc.data()))
+          .toList(),
+    );
+  }
+
+  Stream<List<BlogArticle>> watchArticlesByAuthor(String authorId) {
+    return _blogArticles
+        .where('authorId', isEqualTo: authorId)
+        .snapshots()
+        .map(
+          (snapshot) => snapshot.docs
+              .map((doc) => BlogArticle.fromMap(doc.data()))
+              .toList(),
+        );
+  }
+
+  // ── Notifications with read/unread ─────────────────────────────
+  Future<void> markNotificationAsRead(String notificationId) async {
+    await _notifications.doc(notificationId).update({'isRead': true});
+  }
+
+  Stream<List<NotificationItem>> watchNotificationsForUser(String userId) {
+    return _notifications
+        .where('userId', isEqualTo: userId)
+        .snapshots()
+        .map(
+          (snapshot) {
+            final items = snapshot.docs
+                .map((doc) => NotificationItem.fromMap(doc.id, doc.data()))
+                .toList();
+            items.sort((a, b) {
+              if (a.createdAt == null || b.createdAt == null) return 0;
+              return b.createdAt!.compareTo(a.createdAt!);
+            });
+            return items;
+          },
+        );
+  }
+
+  Stream<int> watchUnreadCount(String userId) {
+    return _notifications
+        .where('userId', isEqualTo: userId)
+        .where('isRead', isEqualTo: false)
+        .snapshots()
+        .map((snapshot) => snapshot.docs.length);
+  }
+
+  // ── Adoption requests with resolved names ─────────────────────
+  Stream<List<AdoptionRequestWithDetails>> watchAdoptionRequestsWithDetails(
+    String ownerId,
+  ) {
+    return watchRequestsForOwner(ownerId).asyncMap((requests) async {
+      final results = <AdoptionRequestWithDetails>[];
+      for (final request in requests) {
+        String petType = 'Unknown pet';
+        try {
+          final listingDoc = await _shelterListings.doc(request.listingId).get();
+          if (listingDoc.exists) {
+            petType = listingDoc.data()?['type'] as String? ?? 'Unknown pet';
+          }
+        } catch (_) {}
+        String shelterName = 'Unknown shelter';
+        try {
+          final shelterDoc = await _users.doc(request.shelterId).get();
+          if (shelterDoc.exists) {
+            shelterName = shelterDoc.data()?['name'] as String? ?? 'Unknown shelter';
+          }
+        } catch (_) {}
+        results.add(AdoptionRequestWithDetails(
+          request: request,
+          petType: petType,
+          ownerName: shelterName,
+        ));
+      }
+      return results;
+    });
+  }
+
+  // ── Products (pet store supplies) ──────────────────────────────
+  CollectionReference<Map<String, dynamic>> get _products =>
+      _firestore.collection('products');
+
+  Future<String> saveProduct(Product product) async {
+    final id = product.productId.isEmpty ? _uuid.v4() : product.productId;
+    final saved = Product(
+      productId: id,
+      storeOwnerId: product.storeOwnerId,
+      name: product.name,
+      description: product.description,
+      price: product.price,
+      category: product.category,
+      imageUrl: product.imageUrl,
+      stock: product.stock,
+      isAvailable: product.isAvailable,
+      clickCount: product.clickCount,
+      createdAt: product.createdAt ?? DateTime.now(),
+    );
+    await _products.doc(id).set(saved.toMap());
+    return id;
+  }
+
+  Future<void> updateProduct(Product product) =>
+      _products.doc(product.productId).set(product.toMap(), SetOptions(merge: true));
+
+  Future<void> deleteProduct(String productId) =>
+      _products.doc(productId).delete();
+
+  Stream<List<Product>> watchAllProducts() {
+    return _products.snapshots().map(
+      (snapshot) => snapshot.docs
+          .map((doc) => Product.fromMap(doc.data()))
+          .toList(),
+    );
+  }
+
+  Stream<List<Product>> watchProductsForStore(String storeOwnerId) {
+    return _products
+        .where('storeOwnerId', isEqualTo: storeOwnerId)
+        .snapshots()
+        .map(
+          (snapshot) => snapshot.docs
+              .map((doc) => Product.fromMap(doc.data()))
+              .toList(),
+        );
+  }
+
+  Future<void> trackProductClick(String productId) async {
+    await _products.doc(productId).update({
+      'clickCount': FieldValue.increment(1),
+    });
+  }
+
+  // ── Product Purchases ───────────────────────────────────────────
+  CollectionReference<Map<String, dynamic>> get _productPurchases =>
+      _firestore.collection('productPurchases');
+
+  Future<String> saveProductPurchase(ProductPurchase purchase) async {
+    final id = purchase.purchaseId.isEmpty ? _uuid.v4() : purchase.purchaseId;
+    final saved = ProductPurchase(
+      purchaseId: id,
+      productId: purchase.productId,
+      productName: purchase.productName,
+      productCategory: purchase.productCategory,
+      productPrice: purchase.productPrice,
+      storeOwnerId: purchase.storeOwnerId,
+      buyerId: purchase.buyerId,
+      buyerRole: purchase.buyerRole,
+      quantity: purchase.quantity,
+      buyerName: purchase.buyerName,
+      notes: purchase.notes,
+      status: 'pending',
+      createdAt: DateTime.now(),
+    );
+    await _productPurchases.doc(id).set(saved.toMap());
+
+    // Decrement stock
+    await _products.doc(purchase.productId).update({
+      'stock': FieldValue.increment(-purchase.quantity),
+    });
+
+    // Notify store owner
+    await addNotification(
+      userId: purchase.storeOwnerId,
+      sourceId: purchase.buyerId,
+      title: 'New product order',
+      body: '${purchase.buyerName} ordered ${purchase.quantity}x ${purchase.productName}.',
+    );
+
+    return id;
+  }
+
+  Stream<List<ProductPurchase>> watchPurchasesForStore(String storeOwnerId) {
+    return _productPurchases
+        .where('storeOwnerId', isEqualTo: storeOwnerId)
+        .snapshots()
+        .map(
+          (snapshot) => snapshot.docs
+              .map((doc) => ProductPurchase.fromMap(doc.data()))
+              .toList(),
+        );
+  }
+
+  Stream<List<ProductPurchase>> watchPurchasesForBuyer(String buyerId) {
+    return _productPurchases
+        .where('buyerId', isEqualTo: buyerId)
+        .snapshots()
+        .map(
+          (snapshot) => snapshot.docs
+              .map((doc) => ProductPurchase.fromMap(doc.data()))
+              .toList(),
+        );
+  }
+
+  Future<void> updateProductPurchaseStatus(String purchaseId, String status) async {
+    await _productPurchases.doc(purchaseId).update({'status': status});
+  }
+
+  // ── Donation Appeals (shelter) ──────────────────────────────────
+  CollectionReference<Map<String, dynamic>> get _donationAppeals =>
+      _firestore.collection('donationAppeals');
+
+  Future<String> saveDonationAppeal(DonationAppeal appeal) async {
+    final id = appeal.appealId.isEmpty ? _uuid.v4() : appeal.appealId;
+    final saved = DonationAppeal(
+      appealId: id,
+      shelterId: appeal.shelterId,
+      shelterName: appeal.shelterName,
+      title: appeal.title,
+      description: appeal.description,
+      category: appeal.category,
+      goalAmount: appeal.goalAmount,
+      currentAmount: appeal.currentAmount,
+      isUrgent: appeal.isUrgent,
+      imageUrl: appeal.imageUrl,
+      createdAt: appeal.createdAt ?? DateTime.now(),
+    );
+    await _donationAppeals.doc(id).set(saved.toMap());
+    return id;
+  }
+
+  Future<void> deleteDonationAppeal(String appealId) async {
+    await _donationAppeals.doc(appealId).delete();
+  }
+
+  Stream<List<DonationAppeal>> watchAllDonationAppeals() {
+    return _donationAppeals.snapshots().map(
+      (snapshot) => snapshot.docs
+          .map((doc) => DonationAppeal.fromMap(doc.data()))
+          .toList(),
+    );
+  }
+
+  Stream<List<DonationAppeal>> watchDonationAppealsForShelter(String shelterId) {
+    return _donationAppeals
+        .where('shelterId', isEqualTo: shelterId)
+        .snapshots()
+        .map(
+          (snapshot) => snapshot.docs
+              .map((doc) => DonationAppeal.fromMap(doc.data()))
+              .toList(),
+        );
+  }
+
+  // ── Donations ───────────────────────────────────────────────────
+  CollectionReference<Map<String, dynamic>> get _donations =>
+      _firestore.collection('donations');
+
+  Future<String> saveDonation(Donation donation) async {
+    final id = donation.donationId.isEmpty ? _uuid.v4() : donation.donationId;
+    final saved = Donation(
+      donationId: id,
+      appealId: donation.appealId,
+      donorId: donation.donorId,
+      donorName: donation.donorName,
+      amount: donation.amount,
+      message: donation.message,
+      createdAt: DateTime.now(),
+    );
+    await _donations.doc(id).set(saved.toMap());
+
+    // Update appeal current amount
+    await _donationAppeals.doc(donation.appealId).update({
+      'currentAmount': FieldValue.increment(donation.amount),
+    });
+
+    // Get appeal details for notification
+    try {
+      final appealDoc = await _donationAppeals.doc(donation.appealId).get();
+      final shelterId = appealDoc.data()?['shelterId'] as String? ?? '';
+      if (shelterId.isNotEmpty) {
+        await addNotification(
+          userId: shelterId,
+          sourceId: donation.donorId,
+          title: 'New donation received',
+          body: '${donation.donorName} donated \$${donation.amount.toStringAsFixed(2)} to your appeal.',
+        );
+      }
+    } catch (_) {}
+
+    return id;
+  }
+
+  Stream<List<Donation>> watchDonationsForAppeal(String appealId) {
+    return _donations
+        .where('appealId', isEqualTo: appealId)
+        .snapshots()
+        .map(
+          (snapshot) => snapshot.docs
+              .map((doc) => Donation.fromMap(doc.data()))
+              .toList(),
+        );
+  }
+
   // ── Generic helpers ────────────────────────────────────────────────
   Future<void> deleteDocument(String collection, String docId) =>
       _firestore.collection(collection).doc(docId).delete();

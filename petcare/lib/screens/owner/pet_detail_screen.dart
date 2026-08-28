@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../models/pawfectcare_models.dart';
 import '../../services/firestore_service.dart';
 import '../../theme/app_theme.dart';
+import '../../services/image_upload_service.dart';
 import '../../widgets/shared_widgets.dart';
 import 'add_pet_screen.dart';
 
@@ -171,7 +172,7 @@ class _PetPhoto extends StatelessWidget {
       return PetAvatar(species: pet.species, radius: size / 2);
     return ClipOval(
       child: Image.network(
-        pet.photoUrl,
+        ImageUploadService.maybeProxy(pet.photoUrl),
         width: size,
         height: size,
         fit: BoxFit.cover,

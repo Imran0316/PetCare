@@ -5,6 +5,8 @@ import '../../models/pawfectcare_models.dart';
 import '../../services/auth_service.dart';
 import '../../services/firestore_service.dart';
 import '../../theme/app_theme.dart';
+import '../../services/image_upload_service.dart';
+import 'product_detail_screen.dart';
 import 'wishlist_screen.dart';
 
 class StoreScreen extends StatefulWidget {
@@ -137,7 +139,7 @@ class _StoreScreenState extends State<StoreScreen> {
                   children: [
                     Text(
                       '${services.length} products',
-                      style: AppTheme.sora(fontSize: 13, color: AppTheme.textLight),
+                      style: AppTheme.sora(fontSize: 13, color: Colors.white70),
                     ),
                     const Spacer(),
                     PopupMenuButton<String>(
@@ -145,11 +147,11 @@ class _StoreScreenState extends State<StoreScreen> {
                       icon: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.sort, size: 18, color: AppTheme.textLight),
+                          Icon(Icons.sort, size: 18, color: Colors.white70),
                           const SizedBox(width: 4),
                           Text(
                             _sortLabel,
-                            style: AppTheme.sora(fontSize: 12, color: AppTheme.textLight),
+                            style: AppTheme.sora(fontSize: 12, color: Colors.white70),
                           ),
                         ],
                       ),
@@ -171,7 +173,7 @@ class _StoreScreenState extends State<StoreScreen> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.shopping_bag_outlined, size: 56, color: AppTheme.textLight.withValues(alpha: 0.4)),
+                            Icon(Icons.shopping_bag_outlined, size: 56, color: Colors.white38),
                             const SizedBox(height: 16),
                             Text(
                               'No products found',
@@ -180,7 +182,7 @@ class _StoreScreenState extends State<StoreScreen> {
                             const SizedBox(height: 4),
                             Text(
                               'Products from pet stores will appear here.',
-                              style: AppTheme.sora(fontSize: 13, color: AppTheme.textLight),
+                              style: AppTheme.sora(fontSize: 13, color: Colors.white70),
                             ),
                           ],
                         ),
@@ -261,7 +263,7 @@ class _StoreScreenState extends State<StoreScreen> {
                   '\$${service.price.toStringAsFixed(2)} · ${service.category}',
                   style: AppTheme.sora(
                     fontSize: 14,
-                    color: AppTheme.textLight,
+                    color: Colors.white70,
                   ),
                 ),
                 const SizedBox(height: 20),
@@ -283,17 +285,17 @@ class _StoreScreenState extends State<StoreScreen> {
                       return Container(
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
-                          color: AppTheme.darkGreenBg,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: AppTheme.primaryLight.withValues(alpha: 0.2),
-                          ),
-                        ),
-                        child: Text(
-                          'No pets added yet. Add a pet first to book services.',
-                          style: AppTheme.sora(
-                            fontSize: 13,
-                            color: AppTheme.primaryLight.withValues(alpha: 0.7),
+                  color: AppTheme.cardDark,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: AppTheme.primaryLight.withValues(alpha: 0.2),
+                  ),
+                ),
+                child: Text(
+                  'No pets added yet. Add a pet first to book services.',
+                  style: AppTheme.sora(
+                    fontSize: 13,
+                    color: Colors.white70,
                           ),
                         ),
                       );
@@ -314,7 +316,7 @@ class _StoreScreenState extends State<StoreScreen> {
                             decoration: BoxDecoration(
                               color: isSelected
                                   ? AppTheme.primaryLight
-                                  : AppTheme.darkGreenBg,
+                                  : AppTheme.cardDark,
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(
                                 color: isSelected
@@ -362,7 +364,7 @@ class _StoreScreenState extends State<StoreScreen> {
                 // Date picker
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.calendar_today, color: AppTheme.primaryDark),
+                  leading: const Icon(Icons.calendar_today, color: AppTheme.primaryLight),
                   title: Text(
                     'Preferred date: ${selectedDate.day}/${selectedDate.month}/${selectedDate.year}',
                     style: AppTheme.sora(fontWeight: FontWeight.w600),
@@ -495,26 +497,36 @@ class _ProductCard extends StatelessWidget {
   final StoreService service;
   final ValueChanged<StoreService> onBook;
 
+  void _openDetail(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ProductDetailScreen(service: service),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final userId = context.read<AuthService>().currentUser?.uid ?? '';
     final firestore = FirestoreService();
 
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return GestureDetector(
+      onTap: () => _openDetail(context),
+      child: Card(
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Product image or icon
           Container(
             height: 100,
             width: double.infinity,
             decoration: const BoxDecoration(
-              color: AppTheme.softGreen,
+              color: AppTheme.cardDark,
             ),
             child: service.imageUrl.isNotEmpty
                 ? Image.network(
-                    service.imageUrl,
+                    ImageUploadService.maybeProxy(service.imageUrl),
                     fit: BoxFit.cover,
                     errorBuilder: (_, _, _) => _PlaceholderIcon(category: service.category),
                   )
@@ -570,7 +582,7 @@ class _ProductCard extends StatelessWidget {
                           },
                           child: Icon(
                             isWishlisted ? Icons.favorite : Icons.favorite_outline,
-                            color: isWishlisted ? Colors.red : AppTheme.textLight,
+                            color: isWishlisted ? Colors.red : Colors.white70,
                             size: 20,
                           ),
                         );
@@ -581,13 +593,13 @@ class _ProductCard extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   service.category,
-                  style: AppTheme.sora(fontSize: 11, color: AppTheme.primaryDark, fontWeight: FontWeight.w500),
+                  style: AppTheme.sora(fontSize: 11, color: AppTheme.primaryLight, fontWeight: FontWeight.w500),
                 ),
                 if (service.description.isNotEmpty) ...[
                   const SizedBox(height: 4),
                   Text(
                     service.description,
-                    style: AppTheme.sora(fontSize: 12, color: AppTheme.textLight),
+                    style: AppTheme.sora(fontSize: 12, color: Colors.white70),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -600,7 +612,7 @@ class _ProductCard extends StatelessWidget {
                       style: AppTheme.sora(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
-                        color: AppTheme.primaryDark,
+                        color: AppTheme.primaryLight,
                       ),
                     ),
                     const Spacer(),
@@ -609,7 +621,7 @@ class _ProductCard extends StatelessWidget {
                         '${service.clickCount} views',
                         style: AppTheme.sora(
                           fontSize: 10,
-                          color: AppTheme.textLight,
+                          color: Colors.white70,
                         ),
                       ),
                   ],
@@ -672,6 +684,7 @@ class _ProductCard extends StatelessWidget {
           ),
         ],
       ),
+    ),
     );
   }
 }
