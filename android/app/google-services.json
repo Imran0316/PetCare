@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "217489442025",
+    "project_id": "pawfetcare",
+    "storage_bucket": "pawfetcare.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:217489442025:android:3432d4bd4aba0cbd5c5c78",
+        "android_client_info": {
+          "package_name": "com.example.petcare"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDjxeKrVrNzYG6cUihWAZHZX-ANuN6dRhQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
