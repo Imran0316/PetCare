@@ -15,11 +15,13 @@ class AdoptionRequestsScreen extends StatelessWidget {
       body: StreamBuilder<List<AdoptionRequest>>(
         stream: FirestoreService().watchRequestsForShelter(shelterId),
         builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting)
+          if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
+          }
           final requests = snapshot.data ?? [];
-          if (requests.isEmpty)
+          if (requests.isEmpty) {
             return const Center(child: Text('No adoption requests yet.'));
+          }
           return ListView(
             padding: const EdgeInsets.symmetric(vertical: 14),
             children: requests

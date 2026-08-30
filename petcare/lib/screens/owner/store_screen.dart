@@ -205,7 +205,7 @@ class _StoreScreenState extends State<StoreScreen> {
                         : ListView.separated(
                             padding: const EdgeInsets.all(16),
                             itemCount: services.length,
-                            separatorBuilder: (_, __) => const SizedBox(height: 10),
+                            separatorBuilder: (_, _) => const SizedBox(height: 10),
                             itemBuilder: (context, index) => _ProductCard(
                               service: services[index],
                               onBook: (s) => _showBookingDialog(context, s),

@@ -81,8 +81,9 @@ class PetDetailScreen extends StatelessWidget {
             stream: FirestoreService().watchMedicalRecordsForPet(pet.petId),
             builder: (context, snapshot) {
               final records = snapshot.data ?? [];
-              if (records.isEmpty)
+              if (records.isEmpty) {
                 return const _EmptyDetail(text: 'No health records yet.');
+              }
               return Column(
                 children: records
                     .map(
@@ -168,8 +169,9 @@ class _PetPhoto extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (pet.photoUrl.isEmpty)
+    if (pet.photoUrl.isEmpty) {
       return PetAvatar(species: pet.species, radius: size / 2);
+    }
     return ClipOval(
       child: Image.network(
         ImageUploadService.maybeProxy(pet.photoUrl),

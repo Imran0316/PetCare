@@ -9,6 +9,7 @@ import 'services/firestore_service.dart';
 import 'services/notification_service.dart';
 import 'services/messaging_service.dart';
 import 'screens/auth/welcome_screen.dart';
+import 'screens/shared/splash_screen.dart';
 import 'screens/owner/owner_dashboard.dart';
 import 'screens/store/store_dashboard.dart';
 import 'screens/shelter/shelter_dashboard.dart';
@@ -36,7 +37,7 @@ class PawfectCareApp extends StatelessWidget {
         theme: AppTheme.lightTheme,
         darkTheme: AppTheme.darkTheme,
         themeMode: ThemeMode.system,
-        home: const AuthGate(),
+        home: const SplashScreen(),
       ),
     );
   }

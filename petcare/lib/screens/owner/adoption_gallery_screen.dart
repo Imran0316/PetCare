@@ -146,10 +146,11 @@ class _AdoptionCard extends StatelessWidget {
         );
       }
     } catch (error) {
-      if (context.mounted)
+      if (context.mounted) {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text(error.toString())));
+      }
     }
   }
 }

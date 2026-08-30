@@ -13,6 +13,8 @@ import 'donation_appeals_screen.dart';
 import '../owner/notification_screen.dart';
 import '../shared/change_password_screen.dart';
 import '../shared/contact_screen.dart';
+import '../shared/pet_ai_chat_screen.dart';
+import '../../widgets/floating_chat_button.dart';
 
 class ShelterDashboard extends StatefulWidget {
   const ShelterDashboard({super.key});
@@ -41,7 +43,7 @@ class _ShelterDashboardState extends State<ShelterDashboard> {
         title: const PawfectCareAppBarLogo(),
         actions: [
           IconButton(
-            icon: const Icon(Icons.notifications_none),
+            icon: const NotificationBadgeIcon(),
             tooltip: 'Notifications',
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const NotificationScreen()),
@@ -54,7 +56,12 @@ class _ShelterDashboardState extends State<ShelterDashboard> {
           ),
         ],
       ),
-      body: screens[_currentTab],
+      body: Stack(
+        children: [
+          screens[_currentTab],
+          const FloatingChatButton(),
+        ],
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _currentTab,
         onDestinationSelected: (index) => setState(() => _currentTab = index),
@@ -765,6 +772,14 @@ class _ProfileTab extends StatelessWidget {
               ),
               icon: const Icon(Icons.lock_reset_outlined),
               label: const Text('Change password'),
+            ),
+            OutlinedButton.icon(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                    builder: (_) => const PetAiChatScreen()),
+              ),
+              icon: const Icon(Icons.chat_bubble_outline),
+              label: const Text('Pet AI Chat'),
             ),
             OutlinedButton.icon(
               onPressed: () => Navigator.of(

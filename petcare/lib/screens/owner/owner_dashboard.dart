@@ -23,6 +23,9 @@ import '../shared/change_password_screen.dart';
 import '../shared/contact_screen.dart';
 import 'appointment_calendar_screen.dart';
 import 'appointment_detail_screen.dart';
+import '../shelter/donation_appeals_screen.dart';
+import '../shared/pet_ai_chat_screen.dart';
+import '../../widgets/floating_chat_button.dart';
 
 class OwnerDashboard extends StatefulWidget {
   const OwnerDashboard({super.key});
@@ -49,7 +52,7 @@ class _OwnerDashboardState extends State<OwnerDashboard> {
         title: const PawfectCareAppBarLogo(),
         actions: [
           IconButton(
-            icon: const Icon(Icons.notifications_none),
+            icon: const NotificationBadgeIcon(),
             tooltip: 'Notifications',
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const NotificationScreen()),
@@ -62,7 +65,12 @@ class _OwnerDashboardState extends State<OwnerDashboard> {
           ),
         ],
       ),
-      body: tabs[_currentTab],
+      body: Stack(
+        children: [
+          tabs[_currentTab],
+          const FloatingChatButton(),
+        ],
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _currentTab,
         onDestinationSelected: (index) => setState(() => _currentTab = index),
@@ -227,6 +235,22 @@ class _HomeTab extends StatelessWidget {
                             builder: (_) => const ContactScreen()),
                       ),
                     ),
+                    _QuickActionData(
+                      icon: Icons.volunteer_activism_outlined,
+                      label: 'Donate',
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                            builder: (_) => const DonationAppealsScreen(showAll: true)),
+                      ),
+                    ),
+                    _QuickActionData(
+                      icon: Icons.chat_bubble_outline,
+                      label: 'Pet Chat',
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                            builder: (_) => const PetAiChatScreen()),
+                      ),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 24),
@@ -259,6 +283,9 @@ class _HomeTab extends StatelessWidget {
                           ),
                         ),
                       ),
+                const SizedBox(height: 20),
+                // Donation appeals
+                _DonationAppealsSection(),
                 const SizedBox(height: 20),
                 // Next visit
                 if (appointments.isNotEmpty) ...[
@@ -673,6 +700,188 @@ class _StatTile extends StatelessWidget {
 // ═════════════════════════════════════════════════════════════════════
 // TAB: My Pets
 // ═════════════════════════════════════════════════════════════════════
+class _DonationAppealsSection extends StatelessWidget {
+  const _DonationAppealsSection();
+
+  @override
+  Widget build(BuildContext context) {
+    final firestore = FirestoreService();
+    return StreamBuilder<List<DonationAppeal>>(
+      stream: firestore.watchAllDonationAppeals(),
+      builder: (context, snapshot) {
+        final appeals = snapshot.data ?? [];
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Text(
+                  'Donation appeals',
+                  style: AppTheme.sora(fontSize: 17, fontWeight: FontWeight.w700),
+                ),
+                const Spacer(),
+                TextButton(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const DonationAppealsScreen(showAll: true),
+                    ),
+                  ),
+                  child: const Text('See all'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            if (appeals.isEmpty)
+              Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  color: AppTheme.cardDark,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: AppTheme.primaryLight.withValues(alpha: 0.15),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: AppTheme.primaryLight.withValues(alpha: 0.12),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.volunteer_activism_outlined,
+                        color: AppTheme.primaryLight,
+                        size: 24,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        'No active donation appeals right now.',
+                        style: AppTheme.sora(fontSize: 13, color: Colors.white70),
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            else
+              ...appeals.take(2).map((appeal) => _DonationAppealMiniCard(appeal: appeal)),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _DonationAppealMiniCard extends StatelessWidget {
+  const _DonationAppealMiniCard({required this.appeal});
+  final DonationAppeal appeal;
+
+  @override
+  Widget build(BuildContext context) {
+    final progress = appeal.goalAmount > 0
+        ? (appeal.currentAmount / appeal.goalAmount).clamp(0.0, 1.0)
+        : 0.0;
+    return Card(
+      child: InkWell(
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => const DonationAppealsScreen(showAll: true),
+          ),
+        ),
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: (appeal.isUrgent ? Colors.orange : AppTheme.primaryLight)
+                      .withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  appeal.isUrgent ? Icons.priority_high : Icons.volunteer_activism,
+                  color: appeal.isUrgent ? Colors.orange : AppTheme.primaryLight,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            appeal.title,
+                            style: AppTheme.sora(fontSize: 14, fontWeight: FontWeight.w600),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        if (appeal.isUrgent)
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: Colors.orange.withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              'URGENT',
+                              style: AppTheme.sora(fontSize: 9, fontWeight: FontWeight.w700, color: Colors.orange),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      appeal.shelterName,
+                      style: AppTheme.sora(fontSize: 11, color: AppTheme.primaryLight),
+                    ),
+                    if (appeal.goalAmount > 0) ...[
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(3),
+                              child: LinearProgressIndicator(
+                                value: progress,
+                                minHeight: 4,
+                                backgroundColor: AppTheme.cardDark,
+                                valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryLight),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            '${(progress * 100).toInt()}%',
+                            style: AppTheme.sora(fontSize: 11, fontWeight: FontWeight.w600, color: AppTheme.primaryLight),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(
+                Icons.chevron_right,
+                color: AppTheme.primaryLight.withValues(alpha: 0.5),
+                size: 20,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _MyPetsTab extends StatefulWidget {
   const _MyPetsTab();
 
@@ -879,8 +1088,9 @@ class _PetThumbnail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (pet.photoUrl.isEmpty)
+    if (pet.photoUrl.isEmpty) {
       return PetAvatar(species: pet.species, radius: 30);
+    }
     return ClipOval(
       child: Image.network(
         ImageUploadService.maybeProxy(pet.photoUrl),

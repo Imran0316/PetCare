@@ -12,6 +12,9 @@ import '../owner/notification_screen.dart';
 import 'manage_products_screen.dart';
 import '../shared/change_password_screen.dart';
 import '../shared/contact_screen.dart';
+import '../shelter/donation_appeals_screen.dart';
+import '../shared/pet_ai_chat_screen.dart';
+import '../../widgets/floating_chat_button.dart';
 
 class StoreDashboard extends StatefulWidget {
   const StoreDashboard({super.key});
@@ -39,7 +42,7 @@ class _StoreDashboardState extends State<StoreDashboard> {
         title: const PawfectCareAppBarLogo(),
         actions: [
           IconButton(
-            icon: const Icon(Icons.notifications_none),
+            icon: const NotificationBadgeIcon(),
             tooltip: 'Notifications',
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const NotificationScreen()),
@@ -52,7 +55,12 @@ class _StoreDashboardState extends State<StoreDashboard> {
           ),
         ],
       ),
-      body: screens[_currentTab],
+      body: Stack(
+        children: [
+          screens[_currentTab],
+          const FloatingChatButton(),
+        ],
+      ),
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _currentTab,
         onTap: (i) => setState(() => _currentTab = i),
@@ -846,6 +854,22 @@ class _ProfileTab extends StatelessWidget {
               ),
               icon: const Icon(Icons.lock_reset_outlined),
               label: const Text('Change password'),
+            ),
+            OutlinedButton.icon(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                    builder: (_) => const DonationAppealsScreen(showAll: true)),
+              ),
+              icon: const Icon(Icons.volunteer_activism_outlined),
+              label: const Text('Donation appeals'),
+            ),
+            OutlinedButton.icon(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                    builder: (_) => const PetAiChatScreen()),
+              ),
+              icon: const Icon(Icons.chat_bubble_outline),
+              label: const Text('Pet AI Chat'),
             ),
             OutlinedButton.icon(
               onPressed: () => Navigator.of(

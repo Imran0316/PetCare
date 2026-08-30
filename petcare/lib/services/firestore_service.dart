@@ -497,7 +497,7 @@ class FirestoreService {
   }) {
     return _notifications.add({
       'userId': userId,
-      if (sourceId != null) 'sourceId': sourceId,
+      'sourceId': ?sourceId,
       'title': title,
       'body': body,
       'createdAt': FieldValue.serverTimestamp(),
@@ -1036,6 +1036,26 @@ class FirestoreService {
       createdAt: appeal.createdAt ?? DateTime.now(),
     );
     await _donationAppeals.doc(id).set(saved.toMap());
+
+    // Notify all registered users (except the shelter that created it)
+    try {
+      final usersSnapshot = await _users.get();
+      for (final userDoc in usersSnapshot.docs) {
+        final uid = userDoc.id;
+        if (uid == appeal.shelterId) continue; // skip the creator
+        final role = userDoc.data()['role'] as String? ?? 'petOwner';
+        if (role == 'petShelter') continue; // skip other shelters
+        await addNotification(
+          userId: uid,
+          sourceId: appeal.shelterId,
+          title: 'New donation appeal',
+          body: '${appeal.shelterName} needs help: ${appeal.title}',
+        );
+      }
+    } catch (_) {
+      // Best-effort notifications
+    }
+
     return id;
   }
 

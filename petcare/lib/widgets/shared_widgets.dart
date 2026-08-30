@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
 
 import '../theme/app_theme.dart';
+import '../services/auth_service.dart';
+import '../services/firestore_service.dart';
 
 // ── Pawfect Logo Widget ──────────────────────────────────────────────
 class PawfectLogo extends StatelessWidget {
@@ -407,6 +410,51 @@ class EmptyState extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+// ── Notification Badge Icon ────────────────────────────────────────
+class NotificationBadgeIcon extends StatelessWidget {
+  const NotificationBadgeIcon({super.key, this.icon = Icons.notifications_none});
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final userId = context.read<AuthService>().currentUser?.uid ?? '';
+    return StreamBuilder<int>(
+      stream: FirestoreService().watchUnreadCount(userId),
+      builder: (context, snapshot) {
+        final count = snapshot.data ?? 0;
+        return Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Icon(icon, size: 26),
+            if (count > 0)
+              Positioned(
+                right: -4,
+                top: -4,
+                child: Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: const BoxDecoration(
+                    color: Colors.red,
+                    shape: BoxShape.circle,
+                  ),
+                  constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
+                  child: Text(
+                    count > 99 ? '99+' : '$count',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }
