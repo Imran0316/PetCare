@@ -7,9 +7,16 @@ import 'package:http/http.dart' as http;
 class AiChatService {
   AiChatService({String? apiKey, String? model})
       : _apiKey = apiKey ?? _defaultApiKey,
-        _model = model ?? 'openai/gpt-oss-20b';
+        _model = model ?? _defaultModel;
 
-  static const _defaultApiKey = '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';
+  static const _defaultApiKey = String.fromEnvironment(
+    'GROQ_API_KEY',
+    defaultValue: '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',
+  );
+  static const _defaultModel = String.fromEnvironment(
+    'GROQ_MODEL',
+    defaultValue: 'llama-3.1-8b-instant',
+  );
   static const _baseUrl = 'https://api.groq.com/openai/v1/chat/completions';
 
   final String _apiKey;
