@@ -1,21 +1,30 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
 
 /// Handles communication with Groq API for pet-related AI chat.
 /// The system prompt restricts the model to pet discussions only.
 class AiChatService {
   AiChatService({String? apiKey, String? model})
-      : _apiKey = apiKey ?? _defaultApiKey,
+      : _apiKey = apiKey ?? _resolveApiKey(),
         _model = model ?? _defaultModel;
 
-  static const _defaultApiKey = String.fromEnvironment(
-    'GROQ_API_KEY',
-    defaultValue: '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',
-  );
+  /// Reads GROQ_API_KEY from .env first, then falls back to the
+  /// compile-time --dart-define value. No key is hardcoded in source.
+  static String _resolveApiKey() {
+    final fromDotEnv = dotenv.maybeGet('GROQ_API_KEY');
+    if (fromDotEnv != null && fromDotEnv.isNotEmpty) {
+      return fromDotEnv;
+    }
+    return const String.fromEnvironment('GROQ_API_KEY');
+  }
+
   static const _defaultModel = String.fromEnvironment(
     'GROQ_MODEL',
-    defaultValue: 'llama-3.1-8b-instant',
+    // llama-3.1-8b-instant was decommissioned on 2026-08-16; gpt-oss-20b is
+    // the free-tier successor on Groq.
+    defaultValue: 'openai/gpt-oss-20b',
   );
   static const _baseUrl = 'https://api.groq.com/openai/v1/chat/completions';
 
@@ -56,6 +65,12 @@ IMPORTANT RULES:
     required String userMessage,
     required List<Map<String, String>> history,
   }) async {
+    if (_apiKey.isEmpty) {
+      return 'The AI chat isn\'t configured yet. Add your GROQ_API_KEY to the '
+          '.env file (or run with --dart-define=GROQ_API_KEY=...) and restart. '
+          'Get a free key at https://console.groq.com/keys 🐾';
+    }
+
     final messages = [
       {'role': 'system', 'content': _systemPrompt},
       ...history,
@@ -82,13 +97,28 @@ IMPORTANT RULES:
         final choices = data['choices'] as List<dynamic>?;
         if (choices != null && choices.isNotEmpty) {
           final content = choices[0]['message']['content'] as String? ?? '';
-          return content.trim();
+          if (content.trim().isNotEmpty) {
+            return content.trim();
+          }
+          // Reasoning models (e.g. gpt-oss) can spend the whole token budget
+          // on chain-of-thought and return empty content.
+          return 'I couldn\'t generate a response. Please try again. 🐾';
         }
         return 'I couldn\'t generate a response. Please try again. 🐾';
       } else {
         // Log full error for debugging
         debugPrint('Groq API error ${response.statusCode}: ${response.body}');
-        if (response.statusCode == 429) {
+        if (response.statusCode == 401) {
+          // Show a masked hint of the key/model the app is actually sending so
+          // a bad key in .env (or a stale build) is obvious from the bubble.
+          final masked = _apiKey.length > 8
+              ? '${_apiKey.substring(0, 6)}…${_apiKey.substring(_apiKey.length - 4)}'
+              : '(empty)';
+          return 'The AI service rejected the API key (Error 401). The app is '
+              'sending key "$masked" with model "$_model". If that key does not '
+              'match your GROQ_API_KEY in .env, close ALL tabs and re-run '
+              'flutter. Get a free key at https://console.groq.com/keys 🐾';
+        } else if (response.statusCode == 429) {
           return 'I\'m getting a lot of requests right now. Please wait a moment and try again. 🐾';
         } else if (response.statusCode == 400) {
           return 'Sorry, the AI service is temporarily unavailable. Please try again in a moment. 🐾';

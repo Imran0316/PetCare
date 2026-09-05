@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:provider/provider.dart';
 import 'firebase_options.dart';
@@ -17,6 +18,9 @@ import 'screens/vet/veterinarian_dashboard.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Load .env so services can read keys like GROQ_API_KEY at runtime.
+  // isOptional: true keeps the app running if .env is missing (e.g. CI).
+  await dotenv.load(fileName: '.env', isOptional: true);
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   await FirestoreService.configureOfflinePersistence();
   await NotificationService.instance.initialize();
